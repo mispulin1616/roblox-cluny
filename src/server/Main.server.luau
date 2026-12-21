@@ -9,6 +9,7 @@ local Data = require(script.Parent.Data)
 local Spawns = require(script.Parent.Spawns)
 local Boats = require(script.Parent.Boats)
 local Pens = require(script.Parent.Pens)
+local Bosses = require(script.Parent.Bosses)
 
 local remotes = ReplicatedStorage.Remotes
 local StateEvent: RemoteEvent = remotes.State
@@ -205,20 +206,45 @@ function handlers.boat(player, p)
 	return Boats.summon(player, p.boat, true), nil
 end
 
-function handlers.home(player)
-	local calls = lastCall[player]
-	local wait = Config.HOME_COOLDOWN - (os.clock() - (calls.homeAt or -1000))
-	if wait > 0 then return false, `You can go home again in {math.ceil(wait)}s.` end
+local function sendHome(player: Player): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
-	if not character or not humanoid or humanoid.Health <= 0 then return false, nil end
-	calls.homeAt = os.clock()
+	if not character or not humanoid or humanoid.Health <= 0 then return false end
 	humanoid.Sit = false
 	task.wait(0.15)
 	Boats.remove(player)
 	character:PivotTo(workspace.Island.Spawn.CFrame * CFrame.new(0, 5, 0))
+	return true
+end
+
+function handlers.home(player)
+	local calls = lastCall[player]
+	local wait = Config.HOME_COOLDOWN - (os.clock() - (calls.homeAt or -1000))
+	if wait > 0 then return false, `You can go home again in {math.ceil(wait)}s.` end
+	if not sendHome(player) then return false, nil end
+	calls.homeAt = os.clock()
 	return true, nil
 end
+
+Bosses.prey = function(player)
+	local p = Data.get(player)
+	if not p or not ready[player] or not Boats.isDriving(player) then return nil end
+	return { boat = p.boat, motor = p.up.motor, carrying = #p.basket }
+end
+-- Boss vezme jen zviratka v kosiku. Perly, coiny, mazlicci i clun zustavaji.
+Bosses.caught = function(player, zone)
+	local p = Data.get(player)
+	if not p then return end
+	local lost = #p.basket
+	p.basket = {}
+	push(player)
+	NoticeEvent:FireClient(player, "caught", { boss = zone, count = lost })
+	task.spawn(sendHome, player)
+end
+Bosses.escaped = function(player, zone)
+	NoticeEvent:FireClient(player, "escaped", { boss = zone })
+end
+Bosses.start()
 
 local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
 

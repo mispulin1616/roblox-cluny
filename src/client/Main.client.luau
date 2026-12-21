@@ -3,6 +3,7 @@ local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
@@ -11,6 +12,7 @@ local Hud = require(script.Parent:WaitForChild("Hud"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
+local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -83,6 +85,10 @@ NoticeEvent.OnClientEvent:Connect(function(kind, data)
 			state.coins = data
 			Hud.setCoins(data)
 		end
+	elseif kind == "caught" then
+		Hud.toast(`{Config.BOSSES[data.boss]} caught you and set {data.count} {if data.count == 1 then "creature" else "creatures"} free!\nYour pearls, coins and pets are safe.`, Color3.fromRGB(255, 170, 130))
+	elseif kind == "escaped" then
+		Hud.toast(`You got away from {Config.BOSSES[data.boss]}!`, Color3.fromRGB(120, 255, 190))
 	elseif kind == "nosave" then
 		Hud.toast("Your progress is not being saved. Try rejoining the game.", Color3.fromRGB(255, 180, 120))
 	end
@@ -110,6 +116,17 @@ inputs.Close.Pressed:Connect(function() if Hud.isOpen() then Hud.close() end end
 Hud.start()
 Creatures.start()
 Pets.start()
+task.spawn(Bosses.start)
+-- vajicka v automatu na ostrove se porad pomalu michaji
+RunService.Heartbeat:Connect(function(dt)
+	local island = workspace:FindFirstChild("Island")
+	local stand = island and island:FindFirstChild("Stand_eggs")
+	local drum = stand and stand:FindFirstChild("Drum") :: Model?
+	local character = player.Character
+	if drum and character and (character:GetPivot().Position - drum:GetPivot().Position).Magnitude < 90 then
+		drum:PivotTo(drum:GetPivot() * CFrame.Angles(0, dt * 0.7, 0))
+	end
+end)
 Drive.start(inputs.Stick)
 
 -- Zluta stuzka ukazuje cestu k molu, kdyz je kosik plny.
@@ -122,33 +139,33 @@ guide.Color, guide.LightEmission = ColorSequence.new(Color3.fromRGB(255, 215, 70
 guide.Transparency, guide.Enabled = NumberSequence.new(0.25), false
 guide.Parent = workspace.Terrain
 
-local function goal(): string
+local function goal(): (string, string?)
 	if not state then
 		return if player:GetAttribute("Waiting") then "Loading your progress, please wait..." else "Loading..."
 	end
 	if #state.basket >= Economy.capacity(state.boat, state.up.basket) then
-		return "🧺 Basket full! Follow the yellow ribbon to the dock."
+		return "Basket full! Follow the yellow ribbon to the dock.", "basket"
 	elseif state.caught == 0 then
-		return if Drive.seat() then "Sail to a creature and hold Catch." else "Press the 🚤 button to get in your boat."
+		return if Drive.seat() then "Sail to a creature and hold Catch." else "Press Boat to set sail!", "boat"
 	elseif next(state.book) == nil then
-		return "Great! Catch more or take them to the dock."
+		return "Great! Catch more or take them to the dock.", "basket"
 	end
 	if next(state.pets) == nil then
 		local price = Config.EGGS[1].price
-		if state.pearls >= price then return "🥚 Buy your first egg at the Eggs stand!" end
-		return `Collect pearls for an egg   🦪 {state.pearls} / {price}`
+		if state.pearls >= price then return "Spin the Egg Machine on the island!", "eggs" end
+		return `Collect pearls for an egg: {state.pearls} / {price}`, "pearl"
 	elseif next(state.placed) == nil then
-		return "🐾 Put a pet in your pen to make coins!"
+		return "Put a pet in your pen to make coins!", "paw"
 	end
 	local nextBoat = Config.BOATS[state.boat + 1]
 	local name = if nextBoat then nextBoat.name else "Rebirth"
 	local price = if nextBoat then Economy.boatPrice(state.boat + 1, state.rebirths) else Economy.rebirthPrice(state.rebirths)
-	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.` end
-	return `Next goal: {name}   💰 {Economy.short(state.coins)} / {Economy.short(price)}`
+	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.`, if nextBoat then "boat" else "rebirth" end
+	return `Next goal: {name}\n{Economy.short(state.coins)} / {Economy.short(price)} coins`, "coin"
 end
 
-local HOURS = { 14, 16.6, 18, 21.5 }
-local lastZone: number? = nil
+local HOURS = { [0] = 16.7, 15.2, 16.9, 18, 21.5 } -- 0 = ostrov, vzdy teple odpoledne
+local lastZone = 0
 task.spawn(function()
 	while not player:GetAttribute("Loaded") do
 		Hud.setGoal(goal())
@@ -165,10 +182,10 @@ task.spawn(function()
 			guide.Attachment0 = from :: Attachment?
 			guide.Enabled = from ~= nil and #state.basket >= Economy.capacity(state.boat, state.up.basket)
 			local radius = Vector2.new(root.Position.X, root.Position.Z).Magnitude
-			local zone = Economy.zoneAt(radius)
-			if zone and zone ~= lastZone then
+			local zone = if radius < Config.SHOP_RANGE then 0 else Economy.zoneAt(radius) or lastZone
+			if zone ~= lastZone then
 				lastZone = zone
-				Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color)
+				if zone > 0 then Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color) end
 				TweenService:Create(Lighting, TweenInfo.new(3), { ClockTime = HOURS[zone] }):Play()
 			end
 		end

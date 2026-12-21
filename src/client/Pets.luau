@@ -35,7 +35,7 @@ local function add(view: View, id: string)
 	for i, text in { Config.EGGS[egg].pets[rarity], `+{Economy.short(Economy.petRate(id))}/s` } do
 		local label = Instance.new("TextLabel")
 		label.Size, label.Position = UDim2.fromScale(1, 0.5), UDim2.fromScale(0, (i - 1) * 0.5)
-		label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.BuilderSansExtraBold
+		label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.FredokaOne
 		label.Text, label.TextColor3 = text, if i == 1 then Config.RARITIES[rarity].color else Color3.fromRGB(255, 225, 110)
 		label.TextStrokeTransparency, label.TextStrokeColor3 = 0, Color3.fromRGB(20, 25, 45)
 		label.Parent = gui

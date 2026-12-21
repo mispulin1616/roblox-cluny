@@ -38,11 +38,11 @@ Config.BOATS = {
 Config.MAX_LEVEL = 10
 Config.UPGRADE_ORDER = { "motor", "basket", "luck", "net", "pen" }
 Config.UPGRADES = {
-	motor = { icon = "⚙️", name = "Engine", text = "Your boat is 5% faster", base = 120, growth = 1.9 },
-	basket = { icon = "🧺", name = "Basket", text = "Room for 1 more creature", base = 180, growth = 2 },
-	luck = { icon = "🍀", name = "Luck", text = "Better chance of rare creatures and pets", base = 250, growth = 2 },
-	net = { icon = "🥅", name = "Net", text = "Catch faster and from farther away", base = 100, growth = 1.8 },
-	pen = { icon = "🏡", name = "Bigger Pen", text = "Room for 1 more pet. You keep it after a rebirth.", base = 300, growth = 2.3 },
+	motor = { name = "Engine", text = "Your boat is 5% faster", base = 120, growth = 1.9 },
+	basket = { name = "Basket", text = "Room for 1 more creature", base = 180, growth = 2 },
+	luck = { name = "Luck", text = "Better chance of rare creatures and pets", base = 250, growth = 2 },
+	net = { name = "Net", text = "Catch faster and from farther away", base = 100, growth = 1.8 },
+	pen = { name = "Bigger Pen", text = "Room for 1 more pet. You keep it after a rebirth.", base = 300, growth = 2.3 },
 }
 
 Config.REBIRTH_BASE = 1000000
@@ -60,13 +60,27 @@ Config.PET_SELL = 0.2 -- za prodej mazlicka se vrati petina ceny vajicka
 
 -- Kolik coinu za sekundu vydela mazlicek podle vzacnosti 1 az 6 (krat mult vajicka).
 Config.PET_RATES = { 1, 2, 4, 9, 25, 90 }
--- Vajicka se kupuji jen za perly. pets = jmena podle vzacnosti; zatim stejna jako zviratka z more.
--- Model se hleda jako e1_r3, a kdyz neni, pouzije se z1_r3.
+-- Vajicka padaji z tociciho automatu jen za perly. pets = jmena podle vzacnosti 1 az 6.
+-- Model mazlicka se hleda jako e1_r3; dokud neni, ukaze se docasna postavicka.
 Config.EGGS = {
-	{ name = "Lagoon Egg", price = 40, mult = 1, color = Color3.fromRGB(90, 220, 220), pets = Config.NAMES[1] },
-	{ name = "Coral Egg", price = 300, mult = 4, color = Color3.fromRGB(255, 130, 110), pets = Config.NAMES[2] },
-	{ name = "Misty Egg", price = 1800, mult = 14, color = Color3.fromRGB(150, 130, 230), pets = Config.NAMES[3] },
-	{ name = "Starry Egg", price = 9000, mult = 45, color = Color3.fromRGB(255, 220, 110), pets = Config.NAMES[4] },
+	{ name = "Lagoon Egg", price = 40, mult = 1, color = Color3.fromRGB(90, 220, 220), pets = { "Puddle Pup", "Kelp Kitten", "Sandy Hamster", "Tidepool Panda", "Sunbeam Lion", "Golden Griffin" } },
+	{ name = "Coral Egg", price = 300, mult = 4, color = Color3.fromRGB(255, 130, 110), pets = { "Coral Bunny", "Reef Gecko", "Sponge Hedgehog", "Blossom Fawn", "Ruby Parrot", "Coral Kirin" } },
+	{ name = "Misty Egg", price = 1800, mult = 14, color = Color3.fromRGB(150, 130, 230), pets = { "Foggy Owl", "Moss Bear", "Lantern Moth", "Ghost Kitty", "Moonlit Wolf", "Storm Dragon" } },
+	{ name = "Starry Egg", price = 9000, mult = 45, color = Color3.fromRGB(255, 220, 110), pets = { "Comet Mouse", "Nebula Koala", "Starlight Fox", "Astro Sloth", "Eclipse Panther", "Cosmic Unicorn" } },
+}
+
+-- Bossove: v kazde oblasti jeden, honi jen hrace, ktery veze zviratka. Model se hleda jako b1 az b4.
+Config.BOSSES = { "Captain Pinch", "Inkbeard", "Old Fogjaw", "Queen Stormcoil" }
+Config.BOSS = {
+	sight = 150, -- z teto dalky si hrace vsimne
+	warn = 2, -- tolik sekund jen varuje, nez vyrazi
+	speed = 0.86, -- cast rychlosti hracova clunu, takze se da vzdycky ujet
+	chase = 14, -- po tolika sekundach to vzda
+	lose = 240, -- kdyz ma hrac tenhle naskok, unikl
+	reach = 14, -- na tuhle vzdalenost chytne
+	rest = 10, -- potom odpociva
+	safe = 25, -- a stejneho hrace necha tak dlouho byt
+	swim = 14,
 }
 
 Config.CATCH_RANGE = 24

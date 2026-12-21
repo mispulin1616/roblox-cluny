@@ -32,7 +32,7 @@ local function build(item: Item)
 	for i, text in { (Config.NAMES :: any)[item.zone][item.rarity], string.rep("★", item.rarity) .. " " .. r.name } do
 		local label = Instance.new("TextLabel")
 		label.Size, label.Position = UDim2.fromScale(1, 0.5), UDim2.fromScale(0, (i - 1) * 0.5)
-		label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.BuilderSansExtraBold
+		label.BackgroundTransparency, label.TextScaled, label.Font = 1, true, Enum.Font.FredokaOne
 		label.Text, label.TextColor3 = text, if i == 1 then Color3.new(1, 1, 1) else r.color
 		label.TextStrokeTransparency, label.TextStrokeColor3 = 0, Color3.fromRGB(20, 25, 45)
 		label.Parent = gui
