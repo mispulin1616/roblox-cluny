@@ -12,6 +12,7 @@ local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Bosses = require(script.Parent:WaitForChild("Bosses"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -37,6 +38,8 @@ local function call(name: string, argument: any)
 			local zone, rarity = Economy.parse(message)
 			if zone and rarity then
 				local info = Config.RARITIES[rarity]
+				Sounds.play("catch")
+				if rarity >= 3 then Sounds.play("chime", 0.9 + rarity * 0.05) end
 				local same = 0
 				for _, id in if state then state.basket else {} do
 					if id == message then same += 1 end
@@ -51,7 +54,11 @@ local function call(name: string, argument: any)
 		return
 	elseif ok and (name == "buyBoat" or name == "rebirth") then
 		Hud.close()
+		Sounds.play("great")
+	elseif ok and (name == "fit" or name == "upgrade") then
+		Sounds.play("pay", 1.15)
 	end
+	if name == "hatch" then Hud.hatchFailed() end
 	if message then
 		Hud.toast(message, if ok then Color3.fromRGB(120, 255, 150) else Color3.fromRGB(255, 200, 120))
 	end
@@ -78,6 +85,7 @@ end)
 SpawnEvent.OnClientEvent:Connect(Creatures.update)
 NoticeEvent.OnClientEvent:Connect(function(kind, data)
 	if kind == "deposit" then
+		Sounds.play("pay")
 		local extra = if #data.news > 0 then `\nNew kinds: {#data.news} (triple pearls)` else ""
 		Hud.toast(`+{Economy.short(data.pearls)} pearls for {data.count} {if data.count == 1 then "creature" else "creatures"}{extra}`, Color3.fromRGB(255, 220, 90))
 	elseif kind == "coins" then
@@ -119,16 +127,20 @@ inputs.Close.Pressed:Connect(function() if Hud.isOpen() then Hud.close() end end
 
 inputs.Turbo.Pressed:Connect(function() if not Hud.isOpen() then Drive.boost() end end)
 Hud.boost = Drive.boost
+local boosting = false
 Creatures.sailing = function() return Drive.seat() ~= nil end
 Creatures.pull = function(key)
 	if state and #state.basket < Economy.capacity(state.boat, state.up.basket) then call("catch", key) end
 end
 RunService.Heartbeat:Connect(function()
 	local left, wait = Drive.turbo()
+	if left > 0 and not boosting then Sounds.play("turbo") end
+	boosting = left > 0
 	Hud.setTurbo(state ~= nil and state.up.turbo > 0 and Drive.seat() ~= nil, left > 0, wait)
 end)
 
 Hud.start()
+Sounds.start()
 Creatures.start()
 Pets.start()
 task.spawn(Bosses.start)
@@ -144,7 +156,7 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 Drive.start(inputs.Stick)
 
--- Zluta stuzka ukazuje cestu k molu, kdyz je kosik plny.
+-- Zluta stuzka ukazuje cestu: k prvnimu zviratku, k molu s plnym kosikem, k automatu a k prvnimu novemu clunu.
 local target = Instance.new("Attachment")
 target.Position = Config.DOCK + Vector3.new(0, 4, 0)
 target.Parent = workspace.Terrain
@@ -180,6 +192,24 @@ local function goal(): (string, string?)
 end
 
 local lastZone = 0
+local function stand(name: string): Vector3?
+	local island = workspace:FindFirstChild("Island")
+	local item = island and island:FindFirstChild("Stand_" .. name) :: Model?
+	return item and item:GetPivot().Position + Vector3.new(0, 3, 0)
+end
+local function lead(from: Vector3): Vector3?
+	if #state.basket >= Economy.capacity(state.boat, state.up.basket) then return Config.DOCK + Vector3.new(0, 4, 0) end
+	if Drive.seat() then
+		if state.caught > 0 then return nil end
+		local first = Creatures.nearest(from)
+		return first and first + Vector3.new(0, 3, 0)
+	end
+	if lastZone ~= 0 then return nil end
+	if #state.basket > 0 and next(state.book) == nil then return Config.DOCK + Vector3.new(0, 4, 0) end
+	if next(state.pets) == nil and state.pearls >= Config.EGGS[1].price then return stand("eggs") end
+	if state.owned == 1 and state.coins >= Economy.boatPrice(2, state.rebirths) then return stand("boats") end
+	return nil
+end
 task.spawn(function()
 	while not player:GetAttribute("Loaded") do
 		Hud.setGoal(goal())
@@ -194,7 +224,9 @@ task.spawn(function()
 		if root and state then
 			local from = root:FindFirstChild("RootAttachment") or root:FindFirstChild("RootRigAttachment")
 			guide.Attachment0 = from :: Attachment?
-			guide.Enabled = from ~= nil and #state.basket >= Economy.capacity(state.boat, state.up.basket)
+			local way = lead(root.Position)
+			if way then target.WorldPosition = way end
+			guide.Enabled = from ~= nil and way ~= nil and (way - root.Position).Magnitude > 12
 			local radius = Vector2.new(root.Position.X, root.Position.Z).Magnitude
 			local zone = if radius < Config.SHOP_RANGE then 0 else Economy.zoneAt(radius) or lastZone
 			if zone ~= lastZone then

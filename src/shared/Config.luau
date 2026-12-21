@@ -27,6 +27,22 @@ Config.ZONES = {
 		mood = { light = Color3.fromRGB(168, 158, 224), air = Color3.fromRGB(92, 84, 170), glow = Color3.fromRGB(50, 40, 110), haze = 1.4, fog = 0.34, water = Color3.fromRGB(48, 58, 150), clouds = Color3.fromRGB(120, 110, 190) } },
 }
 
+-- Zvuky z oficialnich knihoven zdarma v Roblox Creator Store. cut = po kolika vterinach zvuk utnout.
+Config.SOUNDS = {
+	calm = { id = 1845913205, volume = 0.25, loop = true },
+	chase = { id = 9038713417, volume = 0.4, loop = true },
+	waves = { id = 9120570887, volume = 1.2, loop = true },
+	gulls = { id = 9112870623, volume = 0.6, loop = true },
+	click = { id = 15675032796, volume = 0.4 },
+	tick = { id = 9119975775, volume = 0.35, cut = 0.2 },
+	catch = { id = 9119293555, volume = 1.6, cut = 1.5 },
+	chime = { id = 9116394545, volume = 4, cut = 3 },
+	great = { id = 1844016113, volume = 0.3, cut = 6 },
+	pay = { id = 9113849011, volume = 0.6, cut = 2 },
+	turbo = { id = 9126229255, volume = 0.2, cut = 1.5 },
+	horn = { id = 9119077419, volume = 0.3, cut = 2 },
+} :: { [string]: { id: number, volume: number, loop: boolean?, cut: number? } }
+
 -- Jmena, poradi = vzacnost 1 az 6. Model se hleda v ReplicatedStorage.CreatureModels podle id (z1_r1 ...).
 Config.NAMES = {
 	{ "Lilyshell", "Captain Otter", "Mossy Turtle", "Wavetail Fox", "Island Whale", "Lagoon Dragon" },

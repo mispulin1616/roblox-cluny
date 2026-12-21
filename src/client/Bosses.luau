@@ -6,7 +6,9 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Bosses = {}
+local hunted = false
 local NEAR = 420
 
 type View = { model: Model, name: TextLabel, cf: CFrame, sunk: number }
@@ -37,6 +39,7 @@ function Bosses.start()
 		local character = me.Character
 		local body = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
 		local now, warning = os.clock(), nil
+		local target = false
 		for _, holder in folder:GetChildren() do
 			local root = holder:FindFirstChild("Root") :: BasePart?
 			if not root or not body then continue end
@@ -44,6 +47,7 @@ function Bosses.start()
 			local mine = root:GetAttribute("Target") == me.UserId
 			local distance = (root.Position - body.Position).Magnitude
 			if mine then
+				target = true
 				warning = if mode == "warn" then `{Config.ZONES[zone].boss} sees you!\nGet ready to sail away!` elseif root:GetAttribute("Fast") then `{Config.ZONES[zone].boss} speeds up!\nKeep going! {math.floor(distance / 5) * 5} m` else `{Config.ZONES[zone].boss} is chasing you!\nSail away! {math.floor(distance / 5) * 5} m`
 			end
 			local view = views[root]
@@ -64,6 +68,11 @@ function Bosses.start()
 				view.model:PivotTo(view.cf * CFrame.new(0, bob - view.sunk, 0) * CFrame.Angles(0, 0, math.sin(now * (if angry then 9 else 1.6)) * 0.06))
 				view.name.TextColor3 = if angry then Color3.fromRGB(255, 104, 84) else Color3.fromRGB(255, 243, 214)
 			end
+		end
+		if target ~= hunted then
+			hunted = target
+			if target then Sounds.play("horn", 0.8) end
+			Sounds.music(if target then "chase" else "calm")
 		end
 		Hud.setDanger(warning)
 	end)

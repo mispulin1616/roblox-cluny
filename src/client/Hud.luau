@@ -11,6 +11,7 @@ local BoatModels = require(Shared.BoatModels)
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 local Icons = require(Shared.Icons)
+local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 
 local Hud = {}
@@ -513,6 +514,7 @@ local eggs: { Model } = {}
 local function aim(x: number)
 	reelCamera.CFrame = CFrame.lookAt(Vector3.new(x, 0.35, 7.2), Vector3.new(x, 0.02, 0))
 end
+local known: { [string]: number }? = nil
 local function fill(win: number?)
 	for _, egg in eggs do egg:Destroy() end
 	table.clear(eggs)
@@ -558,9 +560,14 @@ spin.Activated:Connect(function()
 		Hud.toast("You need more pearls.\nCatch creatures at sea!", nil)
 		return
 	end
+	known = table.clone(state.pets) -- vyhru neprozradit driv, nez se automat zastavi
 	call("hatch", chosen)
 end)
+function Hud.hatchFailed()
+	known = nil
+end
 local function drawMachine()
+	local mine = known or state.pets
 	local egg = Config.EGGS[chosen]
 	local odds = Economy.odds(Economy.luck(state.up.luck, state.rebirths))
 	for i, item in tabs do
@@ -569,9 +576,9 @@ local function drawMachine()
 	end
 	for rarity, item in oddsRows do
 		local id = Economy.petId(chosen, rarity)
-		item.name.Text = if (state.pets[id] or 0) > 0 then egg.pets[rarity] else Config.RARITIES[rarity].name
+		item.name.Text = if (mine[id] or 0) > 0 then egg.pets[rarity] else Config.RARITIES[rarity].name
 		item.chance.Text = string.format("%.1f%%", odds[rarity])
-		item.rate.Text = `+{Economy.short(Economy.petRate(id))} coins/s`
+		item.rate.Text = `+{Economy.short(Economy.petRate(id))} {if Economy.petRate(id) == 1 then "coin" else "coins"}/s`
 	end
 	spinPrice.Text = Economy.short(egg.price)
 	spin.BackgroundColor3 = if state.pearls >= egg.price and not spinning then GOLD else SAND
@@ -739,8 +746,10 @@ local function reveal(id: string, egg: number, rarity: number)
 	local camera = view.CurrentCamera :: Camera
 	local reach = (camera.CFrame.Position - center.Position).Magnitude
 	frame.BackgroundColor3 = info.color
+	Sounds.play("chime")
+	if rarity >= 4 then Sounds.play("great") end
 	petBoard.Visible, petName.Text = true, Config.EGGS[egg].pets[rarity]
-	petInfo.Text, petInfo.TextColor3 = `{info.name}\n+{Economy.short(Economy.petRate(id))} coins every second`, info.color:Lerp(Color3.new(1, 1, 1), 0.25)
+	petInfo.Text, petInfo.TextColor3 = `{info.name}\n+{Economy.short(Economy.petRate(id))} {if Economy.petRate(id) == 1 then "coin" else "coins"} every second`, info.color:Lerp(Color3.new(1, 1, 1), 0.25)
 	local shown = os.clock()
 	while mine == hatchId and os.clock() - shown < 2.8 do
 		local angle = math.pi + math.sin((os.clock() - shown) * 1.8) * 0.6
@@ -759,21 +768,33 @@ function Hud.hatch(id: string)
 	if openName == "eggs" then
 		Hud.redraw()
 		fill(rarity)
-		local start, last = os.clock(), 3 * STEP
+		local start, last, passed = os.clock(), 3 * STEP, 3
 		while os.clock() - start < 2.6 and openName == "eggs" do
 			local t = (os.clock() - start) / 2.6
-			aim(last + (WIN * STEP - last) * (1 - (1 - t) ^ 3.2))
+			local x = last + (WIN * STEP - last) * (1 - (1 - t) ^ 3.2)
+			aim(x)
+			if math.floor(x / STEP + 0.5) ~= passed then
+				passed = math.floor(x / STEP + 0.5)
+				Sounds.play("tick", 1.2)
+			end
 			RunService.RenderStepped:Wait()
 		end
 		aim(WIN * STEP)
 		task.wait(0.35)
 	end
 	reveal(id, egg, rarity)
-	spinning = false
+	spinning, known = false, nil
 	Hud.redraw()
 end
 
+local function clicks(item: Instance)
+	if item:IsA("GuiButton") and item ~= stage and item ~= shade then
+		item.Activated:Connect(function() Sounds.play("click") end)
+	end
+end
 function Hud.start()
+	for _, item in gui:GetDescendants() do clicks(item) end
+	gui.DescendantAdded:Connect(clicks)
 	gui.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 	close.Activated:Connect(Hud.close)
 	shade.Activated:Connect(function(input)

@@ -137,6 +137,16 @@ local function pointArrow()
 	arrow.Parent = workspace
 end
 
+-- nejblizsi zviratko, na ktere hracuv clun staci (ukazatel cesty pro novacky)
+function Creatures.nearest(from: Vector3): Vector3?
+	local best, near = nil :: Vector3?, math.huge
+	for _, item in items do
+		local distance = (item.position - from).Magnitude
+		if distance < near and boat >= Config.ZONES[item.zone].boat then best, near = item.position, distance end
+	end
+	return best
+end
+
 function Creatures.start()
 	local nextScan = 0
 	RunService.Heartbeat:Connect(function()
