@@ -43,8 +43,8 @@ local function push(player: Player)
 	})
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
-		(stats:FindFirstChild("Mince") :: NumberValue).Value = p.coins;
-		(stats:FindFirstChild("Objevy") :: NumberValue).Value = count(p.book)
+		(stats:FindFirstChild("Coins") :: NumberValue).Value = p.coins;
+		(stats:FindFirstChild("Discoveries") :: NumberValue).Value = count(p.book)
 	end
 end
 
@@ -78,11 +78,11 @@ function handlers.catch(player, p, key)
 	if not creature or not root then return false, nil end
 	local zone, rarity = Economy.parse(creature.id)
 	if not zone or not rarity then return false, nil end
-	if not Boats.isDriving(player) then return false, "Nejdřív nasedni do svého člunu." end
-	if #p.basket >= Economy.capacity(p.boat, p.up.basket) then return false, "Košík je plný. Pluj zpátky k molu!" end
-	if p.boat < Config.ZONES[zone].boat then return false, "Sem potřebuješ lepší člun." end
+	if not Boats.isDriving(player) then return false, "Get in your boat first." end
+	if #p.basket >= Economy.capacity(p.boat, p.up.basket) then return false, "Your basket is full. Sail back to the dock!" end
+	if p.boat < Config.ZONES[zone].boat then return false, "You need a better boat here." end
 	if (flat(root.Position) - flat(creature.position)).Magnitude > Economy.catchRange(p.up.net) + 14 then
-		return false, "Je moc daleko, připluj blíž."
+		return false, "Too far away. Sail closer!"
 	end
 	local calls = lastCall[player]
 	local now = os.clock()
@@ -101,53 +101,53 @@ local function nearShop(player: Player): boolean
 end
 
 function handlers.buyBoat(player, p, tier)
-	if tier ~= p.boat + 1 or not Config.BOATS[tier] then return false, "Tenhle člun teď koupit nejde." end
-	if not nearShop(player) then return false, "Obchod je na ostrově." end
-	if p.coins < Config.BOATS[tier].price then return false, "Ještě nemáš dost mincí." end
+	if tier ~= p.boat + 1 or not Config.BOATS[tier] then return false, "You can't buy this boat yet." end
+	if not nearShop(player) then return false, "The shop is on the island." end
+	if p.coins < Config.BOATS[tier].price then return false, "You don't have enough coins yet." end
 	p.coins -= Config.BOATS[tier].price
 	p.boat = tier
 	Boats.remove(player)
 	push(player)
-	return true, `Máš nový člun: {Config.BOATS[tier].name}!`
+	return true, `New boat: {Config.BOATS[tier].name}!`
 end
 
 function handlers.upgrade(player, p, key)
 	if type(key) ~= "string" or not Config.UPGRADES[key] then return false, nil end
 	local level = p.up[key]
-	if level >= Config.MAX_LEVEL then return false, "Tohle už máš na maximum." end
-	if not nearShop(player) then return false, "Obchod je na ostrově." end
+	if level >= Config.MAX_LEVEL then return false, "This is already at max level." end
+	if not nearShop(player) then return false, "The shop is on the island." end
 	local price = Economy.upgradePrice(key, level)
-	if p.coins < price then return false, "Ještě nemáš dost mincí." end
+	if p.coins < price then return false, "You don't have enough coins yet." end
 	p.coins -= price
 	p.up[key] = level + 1
 	push(player)
-	return true, `{Config.UPGRADES[key].name}: úroveň {level + 1}!`
+	return true, `{Config.UPGRADES[key].name}: level {level + 1}!`
 end
 
 function handlers.rebirth(player, p, expected)
 	-- klient posila, kolikaty rebirth potvrdil, aby dvojklik neudelal dva
 	if expected ~= p.rebirths then return false, nil end
-	if not nearShop(player) then return false, "Rebirth je na ostrově." end
-	if #p.basket > 0 then return false, "Nejdřív odevzdej zvířátka u mola." end
+	if not nearShop(player) then return false, "Rebirth is on the island." end
+	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
 	local price = Economy.rebirthPrice(p.rebirths)
-	if p.coins < price then return false, "Ještě nemáš dost mincí." end
+	if p.coins < price then return false, "You don't have enough coins yet." end
 	p.coins, p.boat, p.basket = 0, 1, {}
 	p.up = { motor = 0, basket = 0, luck = 0, net = 0 }
 	p.rebirths += 1
 	Boats.remove(player)
 	push(player)
-	return true, "Rebirth! Mince teď vyděláváš rychleji."
+	return true, "Rebirth! You now earn coins faster."
 end
 
 function handlers.boat(player, p)
-	if Boats.isDriving(player) then return false, "Už sedíš ve člunu." end
+	if Boats.isDriving(player) then return false, "You are already in your boat." end
 	return Boats.summon(player, p.boat, true), nil
 end
 
 function handlers.home(player)
 	local calls = lastCall[player]
 	local wait = Config.HOME_COOLDOWN - (os.clock() - (calls.homeAt or -1000))
-	if wait > 0 then return false, `Domů můžeš zase za {math.ceil(wait)} s.` end
+	if wait > 0 then return false, `You can go home again in {math.ceil(wait)}s.` end
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	if not character or not humanoid or humanoid.Health <= 0 then return false, nil end
@@ -200,7 +200,7 @@ local function join(player: Player)
 	saved[player] = loaded
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Mince", "Objevy" } do
+	for _, name in { "Coins", "Discoveries" } do
 		local v = Instance.new("NumberValue")
 		v.Name, v.Parent = name, stats
 	end

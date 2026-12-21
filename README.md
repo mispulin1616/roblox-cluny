@@ -1,4 +1,5 @@
 # Čluny (pracovní název)
+Všechny texty, které vidí hráč, jsou anglicky.
 Hra pro Roblox: pluj člunem, chytej zvířátka, odvez je k molu, kupuj lepší čluny a vylepšení.
 
 - `Cluny.rbxlx` je hra. Otevři ji v Roblox Studiu a zmáčkni Play.

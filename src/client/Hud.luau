@@ -69,9 +69,9 @@ end
 local function call(name: string, argument: any)
 	if Hud.call then Hud.call(name, argument) end
 end
-sideButton(1, "🚤\nČlun", "F", "Y", BLUE, function() call("boat", nil) end)
-sideButton(2, "📖\nKniha", "B", "▲", Color3.fromRGB(150, 90, 220), function() Hud.toggle("book") end)
-sideButton(3, "🏠\nDomů", "H", "▼", Color3.fromRGB(240, 130, 60), function() call("home", nil) end)
+sideButton(1, "🚤\nBoat", "F", "Y", BLUE, function() call("boat", nil) end)
+sideButton(2, "📖\nBook", "B", "▲", Color3.fromRGB(150, 90, 220), function() Hud.toggle("book") end)
+sideButton(3, "🏠\nHome", "H", "▼", Color3.fromRGB(240, 130, 60), function() call("home", nil) end)
 
 local shade = make("TextButton", gui, { Position = UDim2.fromOffset(0, -100), Size = UDim2.new(1, 0, 1, 200), BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.55, Text = "", AutoButtonColor = false, Visible = false, Selectable = false })
 local panel = make("Frame", shade, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(660, 480), BackgroundColor3 = PANEL, Active = true })
@@ -105,24 +105,24 @@ local function buy(r: Frame, label: string, enabled: boolean, action: (() -> ())
 end
 
 local pages: { [string]: { title: string, draw: () -> () } } = {}
-pages.boats = { title = "🚤 Čluny", draw = function()
+pages.boats = { title = "🚤 Boats", draw = function()
 	for tier, info in Config.BOATS do
 		local r = row(tier, 88)
 		local zone = 1
 		for i, z in Config.ZONES do if tier >= z.boat then zone = i end end
-		rowText(r, info.name, `Rychlost {info.speed}   Košík {info.basket}   Dopluje: {Config.ZONES[zone].name}`, 200)
-		if tier < state.boat then buy(r, "Máš", false, nil)
-		elseif tier == state.boat then buy(r, "Tvůj člun", false, nil)
+		rowText(r, info.name, `Speed {info.speed}   Basket {info.basket}   Reaches: {Config.ZONES[zone].name}`, 200)
+		if tier < state.boat then buy(r, "Owned", false, nil)
+		elseif tier == state.boat then buy(r, "Your boat", false, nil)
 		elseif tier == state.boat + 1 then buy(r, `💰 {Economy.short(info.price)}`, state.coins >= info.price, function() call("buyBoat", tier) end)
 		else buy(r, `🔒 {Economy.short(info.price)}`, false, nil) end
 	end
 end }
-pages.upgrades = { title = "🔧 Vylepšení", draw = function()
+pages.upgrades = { title = "🔧 Upgrades", draw = function()
 	for i, key in Config.UPGRADE_ORDER do
 		local u, level = Config.UPGRADES[key], state.up[key]
 		local r = row(i, 88)
 		rowText(r, `{u.icon} {u.name}   {level}/{Config.MAX_LEVEL}`, u.text, 200)
-		if level >= Config.MAX_LEVEL then buy(r, "Maximum", false, nil)
+		if level >= Config.MAX_LEVEL then buy(r, "Max", false, nil)
 		else
 			local price = Economy.upgradePrice(key, level)
 			buy(r, `💰 {Economy.short(price)}`, state.coins >= price, function() call("upgrade", key) end)
@@ -132,13 +132,13 @@ end }
 pages.rebirth = { title = "🌟 Rebirth", draw = function()
 	local price = Economy.rebirthPrice(state.rebirths)
 	local r = row(1, 150)
-	rowText(r, `Máš {state.rebirths}x rebirth`, "Začneš znovu s vorem a bez mincí a vylepšení. Kniha objevů ti zůstane. Navždy získáš o 50 % víc mincí a trochu víc štěstí.", 30)
+	rowText(r, `Rebirths: {state.rebirths}`, "You start again with the Raft, no coins and no upgrades. You keep your Discovery Book. You get 50% more coins and a bit more luck forever.", 30)
 	local b = row(2, 88)
-	rowText(b, `Cena: 💰 {Economy.short(price)}`, `Máš {Economy.short(state.coins)} mincí`, 200)
+	rowText(b, `Price: 💰 {Economy.short(price)}`, `You have {Economy.short(state.coins)} coins`, 200)
 	local enough = state.coins >= price
-	buy(b, if confirmRebirth and enough then "Opravdu?" else "Rebirth", enough, function()
+	buy(b, if confirmRebirth and enough then "Are you sure?" else "Rebirth", enough, function()
 		if not enough then
-			Hud.toast("Ještě nemáš dost mincí.", nil)
+			Hud.toast("You don't have enough coins yet.", nil)
 		elseif confirmRebirth then
 			confirmRebirth = false
 			call("rebirth", state.rebirths)
@@ -148,12 +148,12 @@ pages.rebirth = { title = "🌟 Rebirth", draw = function()
 		end
 	end)
 end }
-pages.book = { title = "📖 Kniha objevů", draw = function()
+pages.book = { title = "📖 Discovery Book", draw = function()
 	local total, order = 0, 2
 	local odds = Economy.odds(Economy.luck(state.up.luck, state.rebirths))
 	for _ in state.book do total += 1 end
 	local r = row(1, 88)
-	rowText(r, `Objeveno {total} z {#Config.ZONES * #Config.RARITIES}`, `Za každý druh máš o 2 % víc mincí. Teď +{total * 2} %.`, 30)
+	rowText(r, `Discovered {total} of {#Config.ZONES * #Config.RARITIES}`, `Each kind gives you 2% more coins. Now +{total * 2}%.`, 30)
 	for zone, z in Config.ZONES do
 		text(list, { LayoutOrder = order, Size = UDim2.new(1, -14, 0, 34), Text = z.name, TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left })
 		local grid = make("Frame", list, { LayoutOrder = order + 1, Size = UDim2.new(1, -14, 0, 216), BackgroundTransparency = 1 })
@@ -165,7 +165,7 @@ pages.book = { title = "📖 Kniha objevů", draw = function()
 			make("UIStroke", card, { Color = info.color, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border })
 			text(card, { Position = UDim2.fromOffset(4, 4), Size = UDim2.new(1, -8, 0, 38), Text = if n then (Config.NAMES :: any)[zone][rarity] else "???", TextSize = 18 })
 			text(card, { Position = UDim2.fromOffset(4, 42), Size = UDim2.new(1, -8, 0, 24), Text = `{string.rep("★", rarity)} {info.name}`, TextSize = 15 })
-			text(card, { Position = UDim2.fromOffset(4, 68), Size = UDim2.new(1, -8, 0, 26), Text = `Šance {(string.gsub(string.format("%.1f", odds[rarity]), "%.", ","))} %` .. (if n then `   {n}x` else ""), TextSize = 15, TextColor3 = Color3.fromRGB(75, 95, 125) })
+			text(card, { Position = UDim2.fromOffset(4, 68), Size = UDim2.new(1, -8, 0, 26), Text = `Chance {string.format("%.1f", odds[rarity])}%` .. (if n then `   {n}x` else ""), TextSize = 15, TextColor3 = Color3.fromRGB(75, 95, 125) })
 		end
 		order += 2
 	end

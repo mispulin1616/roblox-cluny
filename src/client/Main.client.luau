@@ -26,7 +26,7 @@ local function call(name: string, argument: any)
 	end)
 	busy[name] = nil
 	if not sent then
-		Hud.toast("Spojení zlobí, zkus to znovu.", nil)
+		Hud.toast("Connection problem. Please try again.", nil)
 		return
 	end
 	if name == "catch" then
@@ -39,7 +39,7 @@ local function call(name: string, argument: any)
 				for _, id in if state then state.basket else {} do
 					if id == message then same += 1 end
 				end
-				local fresh = if state and not state.book[message] and same <= 1 then "NOVÝ DRUH! " else ""
+				local fresh = if state and not state.book[message] and same <= 1 then "NEW! " else ""
 				Hud.toast(`{fresh}{(Config.NAMES :: any)[zone][rarity]}\n{string.rep("★", rarity)} {info.name}`, info.color)
 			end
 			return
@@ -56,11 +56,11 @@ Hud.call = function(name, argument) task.spawn(call, name, argument) end
 Drive.blocked = function(limit)
 	for _, z in Config.ZONES do
 		if z.inner >= limit then
-			Hud.toast(`Dál: {z.name}.\nPotřebuješ: {Config.BOATS[z.boat].name}`, z.color)
+			Hud.toast(`Next: {z.name}\nYou need: {Config.BOATS[z.boat].name}`, z.color)
 			return
 		end
 	end
-	Hud.toast("Tady oceán končí!", nil)
+	Hud.toast("This is the end of the ocean!", nil)
 end
 
 StateEvent.OnClientEvent:Connect(function(s)
@@ -72,10 +72,10 @@ end)
 SpawnEvent.OnClientEvent:Connect(Creatures.update)
 NoticeEvent.OnClientEvent:Connect(function(kind, data)
 	if kind == "deposit" then
-		local extra = if #data.news > 0 then `\nNové druhy: {#data.news} (trojnásobná cena)` else ""
-		Hud.toast(`+{Economy.short(data.coins)} mincí za {data.count} {if data.count == 1 then "zvířátko" elseif data.count < 5 then "zvířátka" else "zvířátek"}{extra}`, Color3.fromRGB(255, 220, 90))
+		local extra = if #data.news > 0 then `\nNew kinds: {#data.news} (triple coins)` else ""
+		Hud.toast(`+{Economy.short(data.coins)} coins for {data.count} {if data.count == 1 then "creature" else "creatures"}{extra}`, Color3.fromRGB(255, 220, 90))
 	elseif kind == "nosave" then
-		Hud.toast("Teď se postup neukládá. Zkus hru zapnout znovu.", Color3.fromRGB(255, 180, 120))
+		Hud.toast("Your progress is not being saved. Try rejoining the game.", Color3.fromRGB(255, 180, 120))
 	end
 end)
 
@@ -113,20 +113,20 @@ guide.Parent = workspace.Terrain
 
 local function goal(): string
 	if not state then
-		return if player:GetAttribute("Waiting") then "Načítám tvůj postup, chvilku počkej..." else "Načítám..."
+		return if player:GetAttribute("Waiting") then "Loading your progress, please wait..." else "Loading..."
 	end
 	if #state.basket >= Economy.capacity(state.boat, state.up.basket) then
-		return "🧺 Košík je plný! Pluj po žluté stužce k molu."
+		return "🧺 Basket full! Follow the yellow ribbon to the dock."
 	elseif state.caught == 0 then
-		return if Drive.seat() then "Připluj ke zvířátku a podrž Chytit." else "Nasedni do člunu tlačítkem 🚤."
+		return if Drive.seat() then "Sail to a creature and hold Catch." else "Press the 🚤 button to get in your boat."
 	elseif state.coins == 0 and state.rebirths == 0 and next(state.book) == nil then
-		return "Super! Chytej dál, nebo je odvez k molu."
+		return "Great! Catch more or take them to the dock."
 	end
 	local nextBoat = Config.BOATS[state.boat + 1]
 	local name = if nextBoat then nextBoat.name else "Rebirth"
 	local price = if nextBoat then nextBoat.price else Economy.rebirthPrice(state.rebirths)
-	if state.coins >= price then return `Máš dost mincí! Další: {name}. Běž ke stánku na ostrově.` end
-	return `Další cíl: {name}   💰 {Economy.short(state.coins)} / {Economy.short(price)}`
+	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.` end
+	return `Next goal: {name}   💰 {Economy.short(state.coins)} / {Economy.short(price)}`
 end
 
 local HOURS = { 14, 16.6, 18, 21.5 }

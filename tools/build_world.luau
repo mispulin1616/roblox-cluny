@@ -80,8 +80,8 @@ local function sign(parent, at, label, color)
 	local t = Instance.new("TextLabel") t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.Text, t.TextColor3 = UDim2.fromScale(1, 1), 1, true, Enum.Font.BuilderSansExtraBold, label, color
 	t.TextStrokeTransparency, t.TextStrokeColor3 = 0, C(22, 45, 80) t.Parent = g g.Parent = parent
 end
-sign(ring, ring, "Tady odevzdáš zvířátka", C(255, 230, 120))
-for i, s in { { "boats", "Čluny", C(45, 140, 230) }, { "upgrades", "Vylepšení", C(60, 190, 95) }, { "rebirth", "Rebirth", C(255, 185, 50) }, { "book", "Kniha objevů", C(150, 90, 220) } } do
+sign(ring, ring, "Drop off creatures here", C(255, 230, 120))
+for i, s in { { "boats", "Boats", C(45, 140, 230) }, { "upgrades", "Upgrades", C(60, 190, 95) }, { "rebirth", "Rebirth", C(255, 185, 50) }, { "book", "Discovery Book", C(150, 90, 220) } } do
 	local angle = math.rad(({ 205, 155, 245, 115 })[i])
 	local x, z = math.sin(angle) * 40, math.cos(angle) * 40 + 12
 	local y = ground(x, z)
@@ -92,7 +92,7 @@ for i, s in { { "boats", "Čluny", C(45, 140, 230) }, { "upgrades", "Vylepšení
 	for k = 0, 5 do part(m, V(2.6, 0.5, 12), cf * CFrame.new(-6.5 + k * 2.6, 12.4, 0) * CFrame.Angles(-0.16, 0, 0), if k % 2 == 0 then s[3] else C(255, 250, 240), M.Fabric) end
 	local orb = part(m, V(2.6, 2.6, 2.6), cf * CFrame.new(0, 5.6, -3), s[3], M.Neon, BALL)
 	sign(orb, orb, s[2], C(255, 255, 255)) orb.BillboardGui.StudsOffset = V(0, 10.5, 0)
-	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.HoldDuration, p.MaxActivationDistance, p.RequiresLineOfSight = "Otevřít", s[2], 0, 13, false
+	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.HoldDuration, p.MaxActivationDistance, p.RequiresLineOfSight = "Open", s[2], 0, 13, false
 	p.KeyboardKeyCode, p.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
 	p:SetAttribute("Panel", s[1]) p.Parent = counter
 	m.Parent = island

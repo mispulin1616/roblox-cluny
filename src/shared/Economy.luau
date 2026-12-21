@@ -99,11 +99,11 @@ end
 
 function Economy.short(n: number): string
 	if n >= 1e9 then
-		return (string.gsub(string.format("%.1f mld", n / 1e9), "%.", ","))
+		return string.format("%.1fB", n / 1e9)
 	elseif n >= 1e6 then
-		return (string.gsub(string.format("%.1f mil", n / 1e6), "%.", ","))
+		return string.format("%.1fM", n / 1e6)
 	elseif n >= 1e4 then
-		return (string.gsub(string.format("%.1f tis", n / 1e3), "%.", ","))
+		return string.format("%.1fK", n / 1e3)
 	end
 	return tostring(math.floor(n))
 end

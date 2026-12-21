@@ -76,7 +76,7 @@ local function build(item: Item)
 	gui.Parent = anchor
 
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ActionText, prompt.ObjectText = "Chytit", (Config.NAMES :: any)[item.zone][item.rarity]
+	prompt.ActionText, prompt.ObjectText = "Catch", (Config.NAMES :: any)[item.zone][item.rarity]
 	prompt.HoldDuration = Economy.hold(item.rarity, netLevel)
 	prompt.MaxActivationDistance = Economy.catchRange(netLevel)
 	prompt.RequiresLineOfSight = false
