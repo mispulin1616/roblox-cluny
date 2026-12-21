@@ -3,10 +3,11 @@
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local RunService = game:GetService("RunService")
+local Config = require(game:GetService("ReplicatedStorage").Shared.Config)
 
 export type Profile = {
-	coins: number, pearls: number, pets: { [string]: number }, placed: { [string]: number }, boat: number, up: { [string]: number }, basket: { string },
-	book: { [string]: number }, rebirths: number, caught: number,
+	coins: number, pearls: number, pets: { [string]: number }, placed: { [string]: number }, boat: number, owned: number, fit: { { [string]: number } }, up: { [string]: number }, basket: { string },
+	book: { [string]: number }, rebirths: number, caught: number, extra: number,
 }
 local Data = {}
 local LOCK_SECONDS = 300
@@ -21,7 +22,7 @@ do
 end
 
 local function fresh(): Profile
-	return { coins = 0, pearls = 0, pets = {}, placed = {}, boat = 1, up = { motor = 0, basket = 0, luck = 0, net = 0, pen = 0 }, basket = {}, book = {}, rebirths = 0, caught = 0 }
+	return { coins = 0, pearls = 0, pets = {}, placed = {}, boat = 1, owned = 1, fit = { {} }, up = { luck = 0, pen = 0 }, basket = {}, book = {}, rebirths = 0, caught = 0, extra = 0 }
 end
 
 local function fill(saved: any): Profile
@@ -32,9 +33,12 @@ local function fill(saved: any): Profile
 			(p :: any)[key] = saved[key]
 		end
 	end
-	for _, key in { "motor", "basket", "luck", "net", "pen" } do
+	for _, key in { "luck", "pen" } do
 		p.up[key] = p.up[key] or 0
 	end
+	p.owned = math.clamp(p.owned, 1, #Config.BOATS)
+	p.boat = math.clamp(p.boat, 1, p.owned)
+	for i = 1, p.owned do p.fit[i] = p.fit[i] or {} end -- fit[i] = vylepseni i-teho clunu
 	return p
 end
 

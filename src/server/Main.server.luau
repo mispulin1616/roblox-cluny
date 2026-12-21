@@ -37,11 +37,18 @@ local function flat(v: Vector3): Vector2
 	return Vector2.new(v.X, v.Z)
 end
 
+-- Uroven vylepseni clunu, na kterem hrac prave jezdi.
+local function gear(p: Data.Profile, key: string): number
+	return Economy.fitLevel(p.boat, key, p.fit[p.boat][key])
+end
+
 local function push(player: Player)
 	local p = Data.get(player)
 	if not p then return end
+	local up = table.clone(p.up)
+	for _, key in Config.FIT_ORDER do up[key] = gear(p, key) end
 	StateEvent:FireClient(player, {
-		coins = p.coins, pearls = p.pearls, pets = p.pets, placed = p.placed, boat = p.boat, up = p.up, basket = p.basket, book = p.book,
+		coins = p.coins, pearls = p.pearls, pets = p.pets, placed = p.placed, boat = p.boat, owned = p.owned, fit = p.fit, up = up, basket = p.basket, book = p.book,
 		rebirths = p.rebirths, caught = p.caught, saving = saved[player] == true,
 	})
 	local stats = player:FindFirstChild("leaderstats")
@@ -52,7 +59,7 @@ local function push(player: Player)
 	end
 end
 
-local function deposit(player: Player, p: Data.Profile)
+local function deposit(player: Player, p: Data.Profile): number
 	local total, news = 0, {}
 	for _, id in p.basket do
 		local zone, rarity = Economy.parse(id)
@@ -67,12 +74,15 @@ local function deposit(player: Player, p: Data.Profile)
 		end
 	end
 	local amount = #p.basket
-	p.basket = {}
+	total += p.extra -- odmena za unik bossovi
+	p.basket, p.extra = {}, 0
 	p.pearls += total
 	push(player)
-	NoticeEvent:FireClient(player, "deposit", { pearls = total, count = amount, news = news })
+	if amount > 0 then NoticeEvent:FireClient(player, "deposit", { pearls = total, count = amount, news = news }) end
+	return total
 end
 
+local guarded: { [Player]: string } = {} -- zviratko, ktere prave hlida boss
 local handlers: { [string]: (Player, Data.Profile, any) -> (boolean, string?) } = {}
 
 function handlers.catch(player, p, key)
@@ -83,20 +93,21 @@ function handlers.catch(player, p, key)
 	local zone, rarity = Economy.parse(creature.id)
 	if not zone or not rarity then return false, nil end
 	if not Boats.isDriving(player) then return false, "Get in your boat first." end
-	if #p.basket >= Economy.capacity(p.boat, p.up.basket) then return false, "Your basket is full. Sail back to the dock!" end
+	if #p.basket >= Economy.capacity(p.boat, gear(p, "basket")) then return false, "Your basket is full. Sail back to the dock!" end
 	if p.boat < Config.ZONES[zone].boat then return false, "You need a better boat here." end
-	if (flat(root.Position) - flat(creature.position)).Magnitude > Economy.catchRange(p.up.net) + 14 then
+	if (flat(root.Position) - flat(creature.position)).Magnitude > Economy.catchRange(gear(p, "net")) + 14 then
 		return false, "Too far away. Sail closer!"
 	end
 	local calls = lastCall[player]
 	local now = os.clock()
-	if now - (calls.caughtAt or 0) < Economy.hold(rarity, p.up.net) * 0.8 then return false, nil end
+	if now - (calls.caughtAt or 0) < Economy.hold(rarity, gear(p, "net")) * 0.8 then return false, nil end
 	calls.caughtAt = now
 	Spawns.take(player, key)
 	table.insert(p.basket, creature.id)
 	p.caught += 1
 	p.pearls += math.max(1, math.floor(Economy.value(zone, rarity, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
 	push(player)
+	if rarity >= Config.BOSS.rarity and (p.owned >= Config.BOSS.boat or p.rebirths > 0) and Bosses.wake(player, zone) then guarded[player] = creature.id end
 	return true, creature.id
 end
 
@@ -106,15 +117,43 @@ local function nearShop(player: Player): boolean
 end
 
 function handlers.buyBoat(player, p, tier)
-	if tier ~= p.boat + 1 or not Config.BOATS[tier] then return false, "You can't buy this boat yet." end
+	if tier ~= p.owned + 1 or not Config.BOATS[tier] then return false, "You can't buy this boat yet." end
 	if not nearShop(player) then return false, "The shop is on the island." end
 	local price = Economy.boatPrice(tier, p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
 	p.coins -= price
-	p.boat = tier
+	p.boat, p.owned, p.fit[tier] = tier, tier, {}
 	Boats.remove(player)
 	push(player)
 	return true, `New boat: {Config.BOATS[tier].name}!`
+end
+
+function handlers.useBoat(player, p, tier)
+	if type(tier) ~= "number" or tier % 1 ~= 0 or tier < 1 or tier > p.owned or tier == p.boat then return false, nil end
+	if not nearShop(player) then return false, "Change boats on the island." end
+	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
+	p.boat = tier
+	Boats.remove(player)
+	push(player)
+	return true, `You will sail the {Config.BOATS[tier].name}.`
+end
+
+-- Vylepseni jednoho clunu, wanted = { boat, key }
+function handlers.fit(player, p, wanted)
+	if type(wanted) ~= "table" then return false, nil end
+	local tier, key = wanted.boat, wanted.key
+	if type(tier) ~= "number" or type(key) ~= "string" or not p.fit[tier] or tier > p.owned then return false, nil end
+	if Economy.fitMax(tier, key) == 0 then return false, nil end
+	local bought = p.fit[tier][key] or 0
+	local price = Economy.fitPrice(tier, key, bought, p.rebirths)
+	if not price then return false, "This is already at max level." end
+	if not nearShop(player) then return false, "The shop is on the island." end
+	if p.coins < price then return false, "You don't have enough coins yet." end
+	p.coins -= price
+	p.fit[tier][key] = bought + 1
+	if tier == p.boat then Boats.remove(player) end -- pri dalsim nastoupeni uz ma vylepseni na sobe
+	push(player)
+	return true, `{Config.BOATS[tier].name}: {(Config.FIT :: any)[key].name} level {Economy.fitLevel(tier, key, bought + 1)}!`
 end
 
 function handlers.upgrade(player, p, key)
@@ -137,8 +176,8 @@ function handlers.rebirth(player, p, expected)
 	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
 	local price = Economy.rebirthPrice(p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
-	p.coins, p.pearls, p.boat, p.basket = 0, 0, 1, {}
-	p.up = { motor = 0, basket = 0, luck = 0, net = 0, pen = p.up.pen } -- mazlicci i velikost ohrady zustavaji
+	p.coins, p.pearls, p.boat, p.owned, p.fit, p.basket, p.extra = 0, 0, 1, 1, { {} }, {}, 0
+	p.up = { luck = 0, pen = p.up.pen } -- mazlicci i velikost ohrady zustavaji
 	p.rebirths += 1
 	Boats.remove(player)
 	push(player)
@@ -203,7 +242,7 @@ end
 
 function handlers.boat(player, p)
 	if Boats.isDriving(player) then return false, "You are already in your boat." end
-	return Boats.summon(player, p.boat, true), nil
+	return Boats.summon(player, p.boat, Economy.fits(p.boat, p.fit[p.boat]), true), nil
 end
 
 local function sendHome(player: Player): boolean
@@ -226,27 +265,35 @@ function handlers.home(player)
 	return true, nil
 end
 
-Bosses.prey = function(player)
-	local p = Data.get(player)
-	if not p or not ready[player] or not Boats.isDriving(player) then return nil end
-	return { boat = p.boat, motor = p.up.motor, carrying = #p.basket }
-end
--- Boss vezme jen zviratka v kosiku. Perly, coiny, mazlicci i clun zustavaji.
+Bosses.sailing = Boats.isDriving
+-- Boss vezme jen zviratko, ktere hlidal. Zbytek kosiku se odevzda na ostrove, vsechno ostatni zustava.
 Bosses.caught = function(player, zone)
-	local p = Data.get(player)
+	local p, id = Data.get(player), guarded[player]
+	guarded[player] = nil
 	if not p then return end
-	local lost = #p.basket
-	p.basket = {}
-	push(player)
-	NoticeEvent:FireClient(player, "caught", { boss = zone, count = lost })
+	local at = if id then table.find(p.basket, id) else nil
+	if at then table.remove(p.basket, at) end
+	local kept = #p.basket
+	NoticeEvent:FireClient(player, "caught", { boss = zone, id = id, kept = kept })
+	if kept > 0 then deposit(player, p) else push(player) end
 	task.spawn(sendHome, player)
 end
-Bosses.escaped = function(player, zone)
-	NoticeEvent:FireClient(player, "escaped", { boss = zone })
+Bosses.escaped = function(player, zone, away)
+	local p, id = Data.get(player), guarded[player]
+	guarded[player] = nil
+	local z, rarity = Economy.parse(id or "")
+	if not away or not p or not z or not rarity then return end
+	local extra = math.floor(Economy.value(z, rarity, Economy.multiplier(p.rebirths, count(p.book))) * Config.BOSS.reward)
+	-- u ostrova se kosik mohl stihnout odevzdat driv, pak odmena prijde rovnou
+	if #p.basket > 0 then p.extra += extra else
+		p.pearls += extra
+		push(player)
+	end
+	NoticeEvent:FireClient(player, "escaped", { boss = zone, extra = extra })
 end
 Bosses.start()
 
-local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
+local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, useBoat = 0.3, fit = 0.12, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
 
 Action.OnServerInvoke = function(player: Player, name: any, argument: any): (boolean, string?)
 	local p = Data.get(player)
@@ -316,7 +363,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Boats.leave(player)
 	Pens.leave(player)
 	Spawns.stop(player)
-	ready[player], saved[player] = nil, nil
+	ready[player], saved[player], guarded[player] = nil, nil, nil
 	Data.release(player)
 	lastCall[player] = nil
 end)

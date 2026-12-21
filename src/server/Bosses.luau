@@ -1,18 +1,17 @@
 --!strict
--- Bossove: v kazde oblasti plave jeden. Honi jen hrace na clunu, ktery veze zviratka, a vzdycky se mu da ujet.
+-- Bossove: v kazde oblasti plave jeden. Vynori se, kdyz hrac chyti zviratko, ktere hlida, a vzdycky se mu da ujet.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
-local Economy = require(ReplicatedStorage.Shared.Economy)
 local MapData = require(ReplicatedStorage.Shared.MapData)
 
-type Prey = { boat: number, motor: number, carrying: number }
 type Boss = { zone: number, root: Part, at: Vector3, yaw: number, mode: string, since: number, goal: Vector3, target: Player? }
 local Bosses = {}
-Bosses.prey = nil :: ((Player) -> Prey?)? -- vrati nil, kdyz hrac neni na clunu
+Bosses.sailing = nil :: ((Player) -> boolean)?
 Bosses.caught = nil :: ((Player, number) -> ())?
-Bosses.escaped = nil :: ((Player, number) -> ())?
+Bosses.escaped = nil :: ((Player, number, boolean) -> ())? -- true = opravdu ujel, false = vystoupil z clunu nebo odesel
+local list: { Boss } = {}
 local B = Config.BOSS
 local safe: { [Player]: number } = {}
 local random = Random.new()
@@ -29,14 +28,35 @@ local function set(boss: Boss, mode: string, target: Player?)
 	boss.root:SetAttribute("Target", if target then target.UserId else 0)
 end
 
-local function giveUp(boss: Boss)
-	local player = boss.target
-	if player then
-		safe[player] = os.clock() + B.safe
-		if player.Parent and boss.mode == "chase" and Bosses.escaped then Bosses.escaped(player, boss.zone) end
-	end
+local function stop(boss: Boss)
 	boss.goal = MapData.randomPoint(boss.zone, random)
-	set(boss, "rest", nil)
+	set(boss, "swim", nil)
+end
+
+local function giveUp(boss: Boss, away: boolean)
+	local player = boss.target
+	stop(boss)
+	if player and Bosses.escaped then Bosses.escaped(player, boss.zone, away) end
+end
+
+-- Hrac chytil hlidane zviratko: boss se vynori kousek od nej. Vrati false, kdyz zrovna nikoho honit nebude.
+function Bosses.wake(player: Player, zone: number): boolean
+	local boss, at = list[zone], position(player)
+	if not boss or not at or boss.mode ~= "swim" or os.clock() < (safe[player] or 0) then return false end
+	local z = Config.ZONES[zone]
+	local best, gap = nil, math.huge
+	for i = 1, 12 do
+		local a = random:NextNumber(0, math.pi * 2)
+		local x, y = MapData.pushOut(at.X + math.cos(a) * B.start, at.Z + math.sin(a) * B.start)
+		local point = Vector3.new(x, 0, y)
+		local off = math.abs((point - at).Magnitude - B.start)
+		if point.Magnitude > z.inner + 10 and point.Magnitude < z.outer - 10 and off < gap then best, gap = point, off end
+	end
+	if not best or gap > 30 then return false end
+	safe[player] = os.clock() + B.rest
+	boss.at = best
+	set(boss, "warn", player)
+	return true
 end
 
 local function move(boss: Boss, to: Vector3, speed: number, dt: number)
@@ -58,48 +78,33 @@ local function think(boss: Boss, dt: number)
 	if boss.mode == "swim" then
 		if (boss.goal - boss.at).Magnitude < 20 then boss.goal = MapData.randomPoint(boss.zone, random) end
 		move(boss, boss.goal, B.swim, dt)
-		local best, nearest = nil, B.sight
-		for _, player in Players:GetPlayers() do
-			local at = position(player)
-			if not at or now < (safe[player] or 0) or at.Magnitude < z.inner or at.Magnitude > z.outer then continue end
-			local distance = (at - boss.at * Vector3.new(1, 0, 1)).Magnitude
-			local prey = distance < nearest and Bosses.prey and Bosses.prey(player)
-			if prey and prey.carrying > 0 then best, nearest = player, distance end
-		end
-		if best then set(boss, "warn", best) end
-	elseif boss.mode == "rest" then
-		move(boss, boss.goal, B.swim, dt)
-		if now - boss.since > B.rest then set(boss, "swim", nil) end
+		return
+	end
+	local player = boss.target
+	local at = player and player.Parent and position(player)
+	if not player or not at or not (Bosses.sailing and Bosses.sailing(player)) then
+		giveUp(boss, false)
+		return
+	end
+	if boss.mode == "warn" then
+		boss.yaw = math.atan2(boss.at.X - at.X, boss.at.Z - at.Z)
+		boss.root.CFrame = CFrame.new(boss.at.X, Config.WATER_Y, boss.at.Z) * CFrame.Angles(0, boss.yaw, 0)
+		if now - boss.since > B.warn then set(boss, "chase", player) end
+	elseif at.Magnitude < z.inner - 5 or at.Magnitude > z.outer + 5 or now - boss.since > B.chase then
+		giveUp(boss, true)
+	elseif (at - boss.at).Magnitude < B.reach then
+		stop(boss)
+		if Bosses.caught then Bosses.caught(player, boss.zone) end
 	else
-		local player = boss.target
-		local at = player and player.Parent and position(player)
-		local prey = at and player and Bosses.prey and Bosses.prey(player)
-		if not player or not at or not prey or prey.carrying == 0 or at.Magnitude < z.inner - 5 or at.Magnitude > z.outer + 5 then
-			giveUp(boss)
-			return
-		end
-		local distance = (at - boss.at * Vector3.new(1, 0, 1)).Magnitude
-		if boss.mode == "warn" then
-			boss.yaw = math.atan2(boss.at.X - at.X, boss.at.Z - at.Z)
-			boss.root.CFrame = CFrame.new(boss.at.X, Config.WATER_Y, boss.at.Z) * CFrame.Angles(0, boss.yaw, 0)
-			if now - boss.since > B.warn then set(boss, "chase", player) end
-		elseif distance < B.reach then
-			safe[player] = now + B.safe
-			boss.goal = MapData.randomPoint(boss.zone, random)
-			set(boss, "rest", nil)
-			if Bosses.caught then Bosses.caught(player, boss.zone) end
-		elseif distance > B.lose or now - boss.since > B.chase then
-			giveUp(boss)
-		else
-			move(boss, at, Economy.speed(prey.boat, prey.motor) * B.speed, dt)
-		end
+		local fast = (now - boss.since) % B.charge_every > B.charge_every - B.charge_time
+		boss.root:SetAttribute("Fast", fast)
+		move(boss, at, z.chase * (if fast then 1 + B.charge else 1), dt)
 	end
 end
 
 function Bosses.start()
 	local folder = Instance.new("Folder")
 	folder.Name = "Bosses"
-	local list: { Boss } = {}
 	for zone in Config.ZONES do
 		-- Persistent: klient o bossovi vi, i kdyz je daleko a zbytek more se jeste nenacetl
 		local model = Instance.new("Model")

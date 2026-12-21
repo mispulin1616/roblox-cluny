@@ -11,12 +11,13 @@ Config.RARITIES = {
 	{ name = "Mythic", weight = 0.2, luck = 2, value = 2500, respawn = 150, hold = 1.5, color = Color3.fromRGB(255, 70, 130) },
 }
 
--- Prstence more kolem ostrova. boat = nejnizsi clun, ktery tam doplave.
+-- Prstence more kolem ostrova. boat = nejnizsi clun, ktery tam doplave, hour = denni doba, boss = kdo tam honi, chase = jak rychle.
+-- Dalsi oblast = dalsi radek tady, jmena v NAMES, pripadne vajicko v EGGS. Mapa se podle toho postavi sama.
 Config.ZONES = {
-	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, color = Color3.fromRGB(90, 220, 220) },
-	{ name = "Coral Sea", inner = 610, outer = 970, boat = 2, mult = 4, slots = 26, color = Color3.fromRGB(255, 130, 110) },
-	{ name = "Misty Waters", inner = 990, outer = 1330, boat = 3, mult = 14, slots = 32, color = Color3.fromRGB(150, 130, 230) },
-	{ name = "Starry Ocean", inner = 1350, outer = 1650, boat = 5, mult = 45, slots = 36, color = Color3.fromRGB(255, 220, 110) },
+	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, hour = 15.2, boss = "Captain Pinch", chase = 30, color = Color3.fromRGB(90, 220, 220) },
+	{ name = "Coral Sea", inner = 610, outer = 970, boat = 2, mult = 4, slots = 26, hour = 16.9, boss = "Inkbeard", chase = 37, color = Color3.fromRGB(255, 130, 110) },
+	{ name = "Misty Waters", inner = 990, outer = 1330, boat = 3, mult = 14, slots = 32, hour = 18, boss = "Old Fogjaw", chase = 48, color = Color3.fromRGB(150, 130, 230) },
+	{ name = "Starry Ocean", inner = 1350, outer = 1650, boat = 4, mult = 45, slots = 36, hour = 21.5, boss = "Queen Stormcoil", chase = 60, color = Color3.fromRGB(255, 220, 110) },
 }
 
 -- Jmena, poradi = vzacnost 1 az 6. Model se hleda v ReplicatedStorage.CreatureModels podle id (z1_r1 ...).
@@ -27,21 +28,42 @@ Config.NAMES = {
 	{ "Little Star", "Comet Penguin", "Crystal Narwhal", "Galaxy Manta", "Star Guardian", "Aurora Dragon" },
 }
 
+-- ===== CLUNY: vsechno o nich je v teto tabulce =====
+-- basket = kolik zviratek uveze, friends = sedadla pro kamarady, fit = vylepseni a cena kazde dalsi urovne v coinech.
+-- Kazdy clun ma svoje vlastni urovne. Nastroje (net, turbo, radar, magnet) ma clun na urovni 1 zadarmo.
+-- Pravidlo: novy clun bez vylepseni musi byt rychlejsi a vetsi nez predchozi clun se vsemi vylepsenimi (hlida to test).
 Config.BOATS = {
-	{ name = "Raft", price = 0, speed = 36, basket = 4, size = Vector3.new(9, 3, 13) },
-	{ name = "Rowboat", price = 400, speed = 44, basket = 6, size = Vector3.new(8, 3, 15) },
-	{ name = "Motorboat", price = 6000, speed = 56, basket = 9, size = Vector3.new(9, 3, 18) },
-	{ name = "Speedboat", price = 40000, speed = 70, basket = 12, size = Vector3.new(9, 3, 21) },
-	{ name = "Star Ship", price = 300000, speed = 90, basket = 16, size = Vector3.new(12, 4, 26) },
+	{ name = "Raft", price = 0, speed = 36, basket = 4, friends = 0, size = Vector3.new(9, 3, 13),
+		fit = { motor = { 10, 20, 30 }, basket = { 15 } } },
+	{ name = "Rowboat", price = 400, speed = 44, basket = 6, friends = 1, size = Vector3.new(9, 3, 18),
+		fit = { motor = { 150, 250, 400 }, basket = { 200, 300 }, net = { 150, 250 } } },
+	{ name = "Motorboat", price = 6000, speed = 56, basket = 9, friends = 2, size = Vector3.new(11, 3, 23),
+		fit = { motor = { 1000, 1800, 2800 }, basket = { 1400, 2100 }, net = { 1000, 1800 }, turbo = { 1000, 1800 } } },
+	{ name = "Speedboat", price = 40000, speed = 70, basket = 12, friends = 3, size = Vector3.new(12, 3, 28),
+		fit = { motor = { 7500, 12000, 20000 }, basket = { 10000, 15000, 22000 }, net = { 7500, 12000 }, turbo = { 7500, 12000 }, radar = { 7500, 12000 } } },
+	{ name = "Star Ship", price = 300000, speed = 90, basket = 16, friends = 5, size = Vector3.new(16, 4, 36),
+		fit = { motor = { 36000, 60000, 96000 }, basket = { 48000, 72000, 110000 }, net = { 36000, 60000 }, turbo = { 36000, 60000 }, radar = { 36000, 60000 }, magnet = { 36000, 60000 } } },
+}
+-- Co vylepseni delaji. free = uroven, kterou ma novy clun zadarmo. steps = co je napsane v dilne u kazde urovne.
+Config.FIT_ORDER = { "motor", "basket", "net", "turbo", "radar", "magnet" }
+Config.FIT = {
+	motor = { name = "Engine", free = 0, text = "Each level makes this boat 5% faster.", power = 0.05 },
+	basket = { name = "Basket", free = 0, text = "Each level makes room for 1 more creature." },
+	net = { name = "Net", free = 1, text = "Catch faster and from farther away.", quick = { 0.1, 0.2, 0.3 }, reach = { 4, 8, 12 },
+		steps = { "10% faster, reach +4", "20% faster, reach +8", "30% faster, reach +12" } },
+	turbo = { name = "Turbo", free = 1, text = "Press Turbo to go 40% faster.", power = 0.4, time = { 2, 2.5, 3 }, wait = { 15, 13, 11 },
+		steps = { "2s, ready again in 15s", "2.5s, ready again in 13s", "3s, ready again in 11s" } },
+	radar = { name = "Radar", free = 1, text = "An arrow points to the nearest creature with 4 or more stars.", range = { 500, 750, 1000 },
+		steps = { "Finds up to 500 away", "Finds up to 750 away", "Finds up to 1000 away" } },
+	magnet = { name = "Magnet", free = 1, text = "Common creatures jump into your basket.", range = { 12, 18, 24 },
+		steps = { "Pulls from 12 away", "Pulls from 18 away", "Pulls from 24 away" } },
 }
 
+-- Vylepseni na ostrove, plati pro vsechny cluny.
 Config.MAX_LEVEL = 10
-Config.UPGRADE_ORDER = { "motor", "basket", "luck", "net", "pen" }
+Config.UPGRADE_ORDER = { "luck", "pen" }
 Config.UPGRADES = {
-	motor = { name = "Engine", text = "Your boat is 5% faster", base = 120, growth = 1.9 },
-	basket = { name = "Basket", text = "Room for 1 more creature", base = 180, growth = 2 },
 	luck = { name = "Luck", text = "Better chance of rare creatures and pets", base = 250, growth = 2 },
-	net = { name = "Net", text = "Catch faster and from farther away", base = 100, growth = 1.8 },
 	pen = { name = "Bigger Pen", text = "Room for 1 more pet. You keep it after a rebirth.", base = 300, growth = 2.3 },
 }
 
@@ -69,17 +91,17 @@ Config.EGGS = {
 	{ name = "Starry Egg", price = 9000, mult = 45, color = Color3.fromRGB(255, 220, 110), pets = { "Comet Mouse", "Nebula Koala", "Starlight Fox", "Astro Sloth", "Eclipse Panther", "Cosmic Unicorn" } },
 }
 
--- Bossove: v kazde oblasti jeden, honi jen hrace, ktery veze zviratka. Model se hleda jako b1 az b4.
-Config.BOSSES = { "Captain Pinch", "Inkbeard", "Old Fogjaw", "Queen Stormcoil" }
+-- Bossove: v kazde oblasti jeden. Probudi ho chyceni vzacneho zviratka, honi jen toho, kdo ho chytil. Model b1 az b4.
 Config.BOSS = {
-	sight = 150, -- z teto dalky si hrace vsimne
+	rarity = 3, -- od kolika hvezdicek boss zviratko hlida
+	boat = 2, -- dokud ma hrac v prvni plavbe jen vor, boss spi
+	start = 110, -- vynori se tak daleko od clunu
 	warn = 2, -- tolik sekund jen varuje, nez vyrazi
-	speed = 0.86, -- cast rychlosti hracova clunu, takze se da vzdycky ujet
-	chase = 14, -- po tolika sekundach to vzda
-	lose = 240, -- kdyz ma hrac tenhle naskok, unikl
+	chase = 25, -- po tolika sekundach to vzda
+	charge = 0.25, charge_every = 8, charge_time = 2, -- kazdych 8 s na 2 s zrychli o 25 %
 	reach = 14, -- na tuhle vzdalenost chytne
-	rest = 10, -- potom odpociva
-	safe = 25, -- a stejneho hrace necha tak dlouho byt
+	rest = 90, -- dalsi honicka stejneho hrace nejdriv za tak dlouho
+	reward = 0.25, -- kdyz hrac ujede, dostane za hlidane zviratko o ctvrtinu vic
 	swim = 14,
 }
 

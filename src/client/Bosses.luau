@@ -9,7 +9,7 @@ local Looks = require(script.Parent:WaitForChild("Looks"))
 local Bosses = {}
 local NEAR = 420
 
-type View = { model: Model, name: TextLabel, cf: CFrame }
+type View = { model: Model, name: TextLabel, cf: CFrame, sunk: number }
 local views: { [BasePart]: View } = {}
 
 local function build(root: BasePart, zone: number): View
@@ -21,13 +21,13 @@ local function build(root: BasePart, zone: number): View
 	gui.Size, gui.StudsOffset, gui.MaxDistance, gui.LightInfluence, gui.Adornee = UDim2.fromScale(24, 4), Vector3.new(0, 15, 0), NEAR, 0, model.PrimaryPart
 	local label = Instance.new("TextLabel")
 	label.Size, label.BackgroundTransparency, label.TextScaled, label.Font = UDim2.fromScale(1, 1), 1, true, Enum.Font.LuckiestGuy
-	label.Text = Config.BOSSES[zone]
+	label.Text = Config.ZONES[zone].boss
 	local stroke = Instance.new("UIStroke")
 	stroke.Color, stroke.Thickness, stroke.Parent = Color3.fromRGB(27, 48, 66), 3, label
 	label.Parent = gui
 	gui.Parent = model
 	model.Parent = workspace
-	return { model = model, name = label, cf = root.CFrame }
+	return { model = model, name = label, cf = root.CFrame, sunk = 0 }
 end
 
 function Bosses.start()
@@ -44,7 +44,7 @@ function Bosses.start()
 			local mine = root:GetAttribute("Target") == me.UserId
 			local distance = (root.Position - body.Position).Magnitude
 			if mine then
-				warning = if mode == "warn" then `{Config.BOSSES[zone]} sees you!\nGet ready to sail away!` else `{Config.BOSSES[zone]} is chasing you!\nSail away! {math.floor(distance / 5) * 5} m`
+				warning = if mode == "warn" then `{Config.ZONES[zone].boss} sees you!\nGet ready to sail away!` elseif root:GetAttribute("Fast") then `{Config.ZONES[zone].boss} speeds up!\nKeep going! {math.floor(distance / 5) * 5} m` else `{Config.ZONES[zone].boss} is chasing you!\nSail away! {math.floor(distance / 5) * 5} m`
 			end
 			local view = views[root]
 			if distance < NEAR and not view then
@@ -56,10 +56,12 @@ function Bosses.start()
 				continue
 			end
 			if view then
+				if (view.cf.Position - root.Position).Magnitude > 60 then view.cf, view.sunk = root.CFrame, 20 end -- vynori se z vody
+				view.sunk *= math.exp(-dt * 2.6)
 				view.cf = view.cf:Lerp(root.CFrame, 1 - math.exp(-dt * 7))
 				local angry = mode == "warn" or mode == "chase"
 				local bob = math.sin(now * (if angry then 7 else 2)) * (if angry then 0.9 else 0.6)
-				view.model:PivotTo(view.cf * CFrame.new(0, bob, 0) * CFrame.Angles(0, 0, math.sin(now * (if angry then 9 else 1.6)) * 0.06))
+				view.model:PivotTo(view.cf * CFrame.new(0, bob - view.sunk, 0) * CFrame.Angles(0, 0, math.sin(now * (if angry then 9 else 1.6)) * 0.06))
 				view.name.TextColor3 = if angry then Color3.fromRGB(255, 104, 84) else Color3.fromRGB(255, 243, 214)
 			end
 		end

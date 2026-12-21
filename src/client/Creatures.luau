@@ -13,6 +13,9 @@ local Looks = require(script.Parent:WaitForChild("Looks"))
 local Creatures = {}
 local items: { [number]: Item } = {}
 local netLevel = 0
+local radar, magnet, boat = 0, 0, 1 -- dosah radaru a magnetu clunu, na kterem hrac jede
+Creatures.pull = nil :: ((number) -> ())?
+Creatures.sailing = nil :: (() -> boolean)?
 local folder = Instance.new("Folder")
 folder.Name = "MyCreatures"
 folder.Parent = workspace
@@ -84,6 +87,56 @@ function Creatures.setNet(level: number)
 	for _, item in items do clear(item) end
 end
 
+function Creatures.setTools(radarLevel: number, magnetLevel: number, tier: number)
+	radar, magnet, boat = Config.FIT.radar.range[radarLevel] or 0, Config.FIT.magnet.range[magnetLevel] or 0, tier
+end
+
+-- Sipka radaru: plave pred clunem a miri na nejblizsi vzacne zviratko
+local arrow = Instance.new("Model")
+arrow.Name = "RadarArrow"
+local arrowLabel: TextLabel
+do
+	local core = Looks.part(arrow, Vector3.new(0.5, 0.5, 0.5), CFrame.new(), Color3.new(1, 1, 1), Enum.PartType.Block)
+	core.Transparency = 1
+	arrow.PrimaryPart = core
+	for _, side in { -1, 1 } do
+		Looks.part(arrow, Vector3.new(1.1, 0.7, 4.4), CFrame.new(side * 1.25, 0, -1.4) * CFrame.Angles(0, side * 0.7, 0), Color3.new(1, 1, 1), Enum.PartType.Block, Enum.Material.Neon)
+	end
+	Looks.part(arrow, Vector3.new(1.1, 0.7, 4), CFrame.new(0, 0, 1), Color3.new(1, 1, 1), Enum.PartType.Block, Enum.Material.Neon)
+	local gui = Instance.new("BillboardGui")
+	gui.Size, gui.StudsOffset, gui.LightInfluence, gui.AlwaysOnTop, gui.Adornee = UDim2.fromOffset(150, 26), Vector3.new(0, 3, 0), 0, true, core
+	arrowLabel = Instance.new("TextLabel")
+	arrowLabel.Size, arrowLabel.BackgroundTransparency, arrowLabel.TextScaled, arrowLabel.Font = UDim2.fromScale(1, 1), 1, true, Enum.Font.FredokaOne
+	arrowLabel.TextStrokeTransparency, arrowLabel.TextStrokeColor3, arrowLabel.TextColor3 = 0, Color3.fromRGB(20, 25, 45), Color3.new(1, 1, 1)
+	arrowLabel.Parent = gui
+	gui.Parent = core
+end
+local function pointArrow()
+	local character = Players.LocalPlayer.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	local best, nearest = nil :: Item?, radar
+	if root and radar > 0 and Creatures.sailing and Creatures.sailing() then
+		for _, item in items do
+			local distance = (root.Position - item.position).Magnitude
+			if item.rarity >= 4 and distance < nearest and boat >= Config.ZONES[item.zone].boat then best, nearest = item, distance end
+		end
+	end
+	if not best or not root or nearest < 30 then
+		arrow.Parent = nil
+		return
+	end
+	local from = Vector3.new(root.Position.X, Config.WATER_Y + 11, root.Position.Z)
+	local way = (best.position - root.Position) * Vector3.new(1, 0, 1)
+	arrow:PivotTo(CFrame.lookAt(from + way.Unit * 13, from + way.Unit * 40))
+	local color = Config.RARITIES[best.rarity].color
+	if arrowLabel.TextColor3 ~= color then
+		arrowLabel.TextColor3 = color
+		for _, part in arrow:GetChildren() do (part :: BasePart).Color = color end
+	end
+	arrowLabel.Text = `{string.rep("★", best.rarity)} {math.floor(nearest / 10) * 10} m`
+	arrow.Parent = workspace
+end
+
 function Creatures.start()
 	local nextScan = 0
 	RunService.Heartbeat:Connect(function()
@@ -96,8 +149,10 @@ function Creatures.start()
 				local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 				local near = if touch then 260 else 360
 				local built = 0
+				local pulled, closest = nil, magnet
 				for _, item in items do
 					local distance = (root.Position - item.position).Magnitude
+					if item.rarity == 1 and distance < closest then pulled, closest = item.key, distance end
 					if distance < near and not item.model then
 						if built < 4 then
 							build(item)
@@ -117,8 +172,10 @@ function Creatures.start()
 						item.beam = nil
 					end
 				end
+				if pulled and Creatures.pull and Creatures.sailing and Creatures.sailing() then Creatures.pull(pulled) end
 			end
 		end
+		pointArrow()
 		for key, item in items do
 			local model = item.model
 			local ring = model and model:FindFirstChild("Ring") :: BasePart?

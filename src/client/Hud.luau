@@ -131,6 +131,24 @@ sideButton(2, "Home", "home", "H", "▼", function() call("home", nil) end)
 sideButton(3, "Pets", "paw", "P", "◀", function() Hud.toggle("pets") end)
 sideButton(4, "Book", "book", "B", "▲", function() Hud.toggle("book") end)
 
+-- Turbo se ukaze jen na clunu, ktery ho ma
+local turbo = make("TextButton", hud, { Name = "Turbo", Text = "", BackgroundTransparency = 1, Size = UDim2.fromOffset(104, 112), Visible = false })
+local turboScale = make("UIScale", turbo, {})
+local turboRim = porthole(turbo, 94, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0) })
+Icons.view(turboRim, "turbo", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.46), Size = UDim2.fromOffset(76, 76) })
+local turboWait = heading(turboRim, { Size = UDim2.fromScale(1, 0.92), TextSize = 40, ZIndex = 3 })
+local turboSign = plank(turbo, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromOffset(102, 30) })
+table.insert(sideButtons, { label = heading(turboSign, { Size = UDim2.fromScale(1, 0.95), TextSize = 18 }), name = "Turbo", key = "R", pad = "R1" })
+Hud.boost = nil :: (() -> ())?
+turbo.Activated:Connect(function() if Hud.boost then Hud.boost() end end)
+function Hud.setTurbo(show: boolean, on: boolean, wait: number)
+	if turbo.Visible ~= show then turbo.Visible = show end
+	if not show then return end
+	turboRim.BackgroundColor3 = if on then CORAL elseif wait > 0 then SAND else GOLD
+	local label = if on or wait <= 0 then "" else tostring(math.ceil(wait))
+	if turboWait.Text ~= label then turboWait.Text = label end
+end
+
 local goal = make("Frame", hud, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 12), Size = UDim2.fromOffset(410, 50), BackgroundColor3 = CREAM })
 round(goal, 9)
 edge(goal, INK, 3)
@@ -200,12 +218,14 @@ local function resize()
 	local v = camera.ViewportSize
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local base = math.clamp(math.min(v.X / 1050, v.Y / 640), if touch then 0.68 else 0.6, 1.5)
-	for _, scale in { cornerScale, sideScale, goalScale, toastScale, dangerScale } do scale.Scale = base end
+	for _, scale in { cornerScale, sideScale, goalScale, toastScale, dangerScale, turboScale } do scale.Scale = base end
 	if touch then
+		turbo.AnchorPoint, turbo.Position = Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, 14)
 		-- vlevo dole je packa a vpravo dole skok, proto vsechno nahore
 		corner.AnchorPoint, corner.Position = Vector2.zero, UDim2.new(0, 14, 0, 12)
 		side.AnchorPoint, side.Position = Vector2.new(1, 0), UDim2.new(1, -10, 0, 8)
 	else
+		turbo.AnchorPoint, turbo.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -16)
 		-- na pocitaci je vlevo nahore chat a vpravo nahore seznam hracu
 		corner.AnchorPoint, corner.Position = Vector2.new(0, 0.5), UDim2.new(0, 14, 0.5, -40 * base)
 		side.AnchorPoint, side.Position = Vector2.zero, UDim2.new(0, 14, 0.5, 62 * base)
@@ -264,41 +284,87 @@ local function stamp(r: Frame, label: string, color: Color3) -- jen napis, ne tl
 end
 
 local pages: { [string]: { title: string, icon: string, draw: () -> () } } = {}
+local function boatModel(tier: number, fit: { [string]: number }): Model
+	local model = BoatModels.build(tier, Economy.fits(tier, fit))
+	local root = model.PrimaryPart
+	model.PrimaryPart = nil
+	if root then root:Destroy() end
+	return model
+end
+local function reaches(tier: number): string
+	local zone = 1
+	for i, z in Config.ZONES do if tier >= z.boat then zone = i end end
+	return Config.ZONES[zone].name
+end
 pages.boats = { title = "Boat Yard", icon = "boat", draw = function()
 	for tier, info in Config.BOATS do
-		local r = row(tier, 92)
-		local zone = 1
-		for i, z in Config.ZONES do if tier >= z.boat then zone = i end end
-		local model = BoatModels.build(tier)
-		local root = model.PrimaryPart
-		model.PrimaryPart = nil
-		if root then root:Destroy() end
-		creatureView(well(r).Glass, model, FULL)
-		rowText(r, info.name, `Speed {info.speed}   Basket {info.basket}\nSails to {Config.ZONES[zone].name}`, 96, 176)
-		if tier < state.boat then stamp(r, "Owned", SOFT)
-		elseif tier == state.boat then stamp(r, "Your boat", Color3.fromRGB(35, 140, 125))
-		elseif tier == state.boat + 1 then sell(r, "coins", Economy.boatPrice(tier, state.rebirths), function() call("buyBoat", tier) end)
+		local r = row(tier, 104)
+		local fit = state.fit[tier] or {}
+		creatureView(porthole(r, 88, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) }).Glass, boatModel(tier, fit), FULL)
+		rowText(r, info.name, `Speed {math.floor(Economy.speed(tier, fit.motor or 0))}   Holds {Economy.capacity(tier, fit.basket or 0)}` .. (if info.friends > 0 then `   Friends {info.friends}` else "") .. `\nSails to {reaches(tier)}`, 110, 176)
+		if tier == state.boat then stamp(r, "Sailing", Color3.fromRGB(35, 140, 125))
+		elseif tier <= state.owned then
+			local b = button(r, "Use", FOAM, PRICE)
+			b.Name = "Buy"
+			b.Activated:Connect(function() call("useBoat", tier) end)
+		elseif tier == state.owned + 1 then sell(r, "coins", Economy.boatPrice(tier, state.rebirths), function() call("buyBoat", tier) end)
 		else
 			Icons.view(r, "lock", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -108, 0.5, 0), Size = UDim2.fromOffset(52, 52) })
 			text(r, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(92, 40), Text = Economy.short(Economy.boatPrice(tier, state.rebirths)), TextSize = 22, TextColor3 = SOFT })
 		end
 	end
 end }
+local function levels(r: Frame, level: number, max: number) -- kolicky ukazuji uroven
+	for n = 1, max do
+		local pip = make("Frame", r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 96 + (n - 1) * 22, 1, -10), Size = UDim2.fromOffset(17, 12), BackgroundColor3 = if n <= level then FOAM else CREAM })
+		round(pip, 4)
+		edge(pip, if n <= level then INK else LINE, 2)
+	end
+end
+local fitting: number? = nil -- ktery clun je prave v dilne
 pages.upgrades = { title = "Workshop", icon = "motor", draw = function()
+	local tier = math.min(fitting or state.boat, state.owned)
+	local info, fit = Config.BOATS[tier], state.fit[tier]
+	local bay = row(1, 176)
+	bay.BackgroundColor3 = DEEP
+	creatureView(bay, boatModel(tier, fit), { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(0.5, 0, 1, -8) })
+	heading(bay, { Position = UDim2.new(0.5, 6, 0, 10), Size = UDim2.new(0.5, -16, 0, 34), Text = info.name, TextSize = 28, TextXAlignment = Enum.TextXAlignment.Left })
+	text(bay, { Position = UDim2.new(0.5, 6, 0, 46), Size = UDim2.new(0.5, -16, 0, 48), Text = `Speed {math.floor(Economy.speed(tier, fit.motor or 0))}   Holds {Economy.capacity(tier, fit.basket or 0)}\nThese upgrades stay on this boat.`, TextColor3 = CREAM, TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })
+	for i = 1, state.owned do
+		local b = make("TextButton", bay, { Name = "Pick" .. i, Text = "", BackgroundTransparency = 1, Position = UDim2.new(0.5, 4 + (i - 1) * 62, 1, -72), Size = UDim2.fromOffset(60, 62) })
+		local rim = porthole(b, 58, { BackgroundColor3 = if i == tier then CORAL else BRASS })
+		creatureView(rim.Glass, boatModel(i, {}), FULL)
+		b.Activated:Connect(function()
+			fitting = i
+			Hud.redraw()
+		end)
+	end
+	local order = 2
+	for _, key in Config.FIT_ORDER do
+		local max = Economy.fitMax(tier, key)
+		if max == 0 then continue end
+		local u, level = (Config.FIT :: any)[key], Economy.fitLevel(tier, key, fit[key])
+		local price = Economy.fitPrice(tier, key, fit[key] or 0, state.rebirths)
+		local r = row(order, 112)
+		order += 1
+		Icons.view(well(r).Glass, key, FULL)
+		rowText(r, u.name, u.text .. (if u.steps then `\n{if price then "Next: " else "Now: "}{u.steps[if price then level + 1 else level]}` else ""), 96, 176)
+		levels(r, level, max)
+		if not price then stamp(r, "Max", Color3.fromRGB(35, 140, 125))
+		else sell(r, "coins", price, function() call("fit", { boat = tier, key = key }) end) end
+	end
+	local bar = make("Frame", list, { LayoutOrder = order, Size = UDim2.new(1, -20, 0, 38), BackgroundColor3 = WOOD })
+	round(bar, 8)
+	edge(bar, INK, 2)
+	heading(bar, { Size = UDim2.fromScale(1, 1), Text = "For the whole island", TextSize = 22 })
 	for i, key in Config.UPGRADE_ORDER do
 		local u, level = Config.UPGRADES[key], state.up[key]
-		local r = row(i, 100)
+		local r = row(order + i, 100)
 		Icons.view(well(r).Glass, key, FULL)
 		rowText(r, u.name, u.text, 96, 176)
-		for n = 1, Config.MAX_LEVEL do -- kolicky ukazuji uroven
-			local pip = make("Frame", r, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 96 + (n - 1) * 22, 1, -10), Size = UDim2.fromOffset(17, 12), BackgroundColor3 = if n <= level then FOAM else CREAM })
-			round(pip, 4)
-			edge(pip, if n <= level then INK else LINE, 2)
-		end
+		levels(r, level, Config.MAX_LEVEL)
 		if level >= Config.MAX_LEVEL then stamp(r, "Max", Color3.fromRGB(35, 140, 125))
-		else
-			sell(r, "coins", Economy.upgradePrice(key, level, state.rebirths), function() call("upgrade", key) end)
-		end
+		else sell(r, "coins", Economy.upgradePrice(key, level, state.rebirths), function() call("upgrade", key) end) end
 	end
 end }
 pages.rebirth = { title = "Rebirth", icon = "rebirth", draw = function()
@@ -555,7 +621,7 @@ function Hud.isOpen(): boolean
 end
 function Hud.open(name: string)
 	if not pages[name] or not state then return end
-	openName, confirmRebirth = name, false
+	openName, confirmRebirth, fitting = name, false, nil
 	window.Visible, hud.Visible = true, false
 	list.CanvasPosition = Vector2.zero
 	GuiService.SelectedObject = nil

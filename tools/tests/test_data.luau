@@ -18,9 +18,9 @@ local ok, err = pcall(function()
 	local function fakePlayer() return { UserId = 5, Parent = true, SetAttribute = function() end } end
 	local a = fakePlayer()
 	local p, loaded = D.load(a) assert(loaded and p.coins == 0, "novy hrac")
-	p.coins = 77 p.up.net = 3 assert(D.save(a, false), "prubezne ulozeni")
+	p.coins = 77 p.fit[1].motor = 3 assert(D.save(a, false), "prubezne ulozeni")
 	fail = 1 p.coins = 88 D.release(a) assert(D.pending() == 0 and D.get(a) == nil, "odchod")
-	local b = fakePlayer() local q, l2 = D.load(b) assert(l2 and q.coins == 88 and q.up.net == 3, "navrat")
+	local b = fakePlayer() local q, l2 = D.load(b) assert(l2 and q.coins == 88 and q.fit[1].motor == 3, "navrat")
 	-- jiny server drzi zamek: c musi pockat na vyprseni a dostat stary postup, ne nulu
 	local c = fakePlayer() local t = os.clock() local r, l3 = D.load(c)
 	assert(l3 and r.coins == 88 and os.clock() - t > 0.8, "zamek")

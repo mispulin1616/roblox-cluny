@@ -13,7 +13,7 @@ for n, c in { State = "RemoteEvent", Spawns = "RemoteEvent", Notice = "RemoteEve
 remotes.Parent = RS
 local inputs = Instance.new("Folder") inputs.Name = "Inputs"
 local context = Instance.new("InputContext") context.Name = "Play" context.Parent = inputs
-for n, keys in { Boat = { "F", "ButtonY" }, Book = { "B", "DPadUp" }, Home = { "H", "DPadDown" }, Pets = { "P", "DPadLeft" }, Close = { "Q", "ButtonB" }, Stick = { "Thumbstick1" } } do
+for n, keys in { Boat = { "F", "ButtonY" }, Book = { "B", "DPadUp" }, Home = { "H", "DPadDown" }, Pets = { "P", "DPadLeft" }, Turbo = { "R", "ButtonR1" }, Close = { "Q", "ButtonB" }, Stick = { "Thumbstick1" } } do
 	local a = Instance.new("InputAction") a.Name = n
 	a.Type = if n == "Stick" then Enum.InputActionType.Direction2D else Enum.InputActionType.Bool
 	for _, k in keys do local b = Instance.new("InputBinding") b.Name = k b.KeyCode = Enum.KeyCode[k] b.Parent = a end
@@ -296,7 +296,7 @@ do -- piknik pod stromem
 	local x, z = spot(238, 112)
 	local y = ground(x, z)
 	tree(cosy, x - 7, z - 5, 15)
-	for i = 0, 3 do part(cosy, V(2.6, 0.2, 10), CFrame.new(x - 3.9 + i * 2.6 + 4, y + 0.15, z + 4), if i % 2 == 0 then C(240, 92, 74) else CREAM, M.Fabric) end
+	for i = 0, 3 do part(cosy, V(2.6, 0.2, 10), CFrame.new(x - 3.9 + i * 2.6 + 4, y + 0.15, z + 4), if i % 2 == 0 then C(240, 92, 74) else CREAM, M.SmoothPlastic) end
 	emblem(cosy, "basket", CFrame.new(x + 4, y + 1.8, z + 3) * CFrame.Angles(0, 0.8, 0), 1.5)
 	bench(cosy, x + 10, z - 6, -0.9)
 end
@@ -305,7 +305,7 @@ do -- houpacka na velkem strome
 	local y = ground(x, z)
 	tree(cosy, x, z, 17)
 	part(cosy, V(0.8, 0.8, 11), CFrame.new(x, y + 11.5, z + 5), C(132, 88, 54), M.Wood)
-	for _, k in { -1.4, 1.4 } do part(cosy, V(0.2, 8.4, 0.2), CFrame.new(x, y + 7.2, z + 7.5 + k), C(226, 200, 150), M.Fabric) end
+	for _, k in { -1.4, 1.4 } do part(cosy, V(0.2, 8.4, 0.2), CFrame.new(x, y + 7.2, z + 7.5 + k), C(226, 200, 150), M.SmoothPlastic) end
 	part(cosy, V(1.8, 0.4, 3.8), CFrame.new(x, y + 2.9, z + 7.5), WOOD, M.WoodPlanks, nil, true)
 	bench(cosy, x - 9, z + 6, 1.2)
 end
@@ -345,7 +345,7 @@ do
 		for k = 1, 6 do
 			local t = k / 6
 			local at = from:Lerp(to, t) - V(0, math.sin(t * math.pi) * 3, 0)
-			part(cosy, V(0.12, 0.12, (at - last).Magnitude), CFrame.lookAt((at + last) / 2, at), INK, M.Fabric)
+			part(cosy, V(0.12, 0.12, (at - last).Magnitude), CFrame.lookAt((at + last) / 2, at), INK, M.SmoothPlastic)
 			if k < 6 then part(cosy, V(0.9, 0.9, 0.9), CFrame.new(at - V(0, 0.5, 0)), ({ LAMP, C(255, 170, 120), C(190, 235, 220) })[k % 3 + 1], M.Neon, BALL) end
 			last = at
 		end

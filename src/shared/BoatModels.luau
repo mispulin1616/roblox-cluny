@@ -1,18 +1,27 @@
 --!strict
 -- Podoba vsech clunu. Server z ni stavi skutecny clun, obchod jeho nahled.
+-- Prid miri k -Z. fit = urovne vylepseni, kazde je na clunu videt.
 local Config = require(script.Parent.Config)
 local BoatModels = {}
+local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+local WOOD, DARK, PALE, CREAM, INK = C(190, 128, 72), C(112, 70, 42), C(222, 170, 110), C(255, 243, 214), C(27, 48, 66)
+local GOLD, BRASS, CORAL, FOAM, LAMP, ROPE = C(255, 201, 60), C(214, 164, 72), C(240, 92, 74), C(70, 190, 175), C(255, 220, 130), C(228, 204, 156)
+local UP = CFrame.Angles(0, 0, math.pi / 2)
+local FORE = CFrame.Angles(0, math.pi / 2, 0)
 
-local WOOD, DARK = Color3.fromRGB(170, 115, 65), Color3.fromRGB(105, 70, 45)
-
-local function add(model: Model, root: BasePart, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material, class: string?): BasePart
-	local part = Instance.new(class or "Part") :: BasePart
-	part.Size, part.Color, part.Material = size, color, material
+local function add(model: Model, root: BasePart, size: Vector3, offset: CFrame, color: Color3, material: Enum.Material?, class: string?): BasePart
+	local part = Instance.new(if class == "Wedge" then "WedgePart" else "Part") :: BasePart
+	if class == "Cylinder" or class == "Ball" then (part :: Part).Shape = Enum.PartType[class] end
+	part.Size, part.Color, part.Material = size, color, material or M.SmoothPlastic
 	part.CFrame = root.CFrame * offset
 	part.CanCollide, part.CanTouch, part.CanQuery, part.Massless = false, false, false, true
 	part.CastShadow = false
 	if part:IsA("Part") then
 		part.TopSurface, part.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	end
+	if class == "Oval" then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType, mesh.Parent = Enum.MeshType.Sphere, part
 	end
 	local weld = Instance.new("WeldConstraint")
 	weld.Part0, weld.Part1, weld.Parent = root, part, part
@@ -20,21 +29,191 @@ local function add(model: Model, root: BasePart, size: Vector3, offset: CFrame, 
 	return part
 end
 
-local function hull(model: Model, root: BasePart, s: Vector3, main: Color3, trim: Color3, material: Enum.Material)
-	local bow = s.Z * 0.28
+-- Trup: dno, boky se spickou, lem nahore a pruh na boku
+local function hull(model: Model, root: BasePart, s: Vector3, high: number, main: Color3, trim: Color3, deck: Color3, material: Enum.Material)
+	local bow = s.Z * 0.3
 	local body = s.Z - bow
-	add(model, root, Vector3.new(s.X - 0.2, 1, body - 0.1), CFrame.new(0, -0.9, bow / 2), trim, material)
+	local mid = high / 2 - 0.9
+	add(model, root, V(s.X - 0.4, 0.8, body - 0.1), CFrame.new(0, -0.9, bow / 2), deck, M.WoodPlanks)
 	for _, side in { -1, 1 } do
-		add(model, root, Vector3.new(0.7, 2.4, body), CFrame.new(side * (s.X / 2 - 0.35), 0.3, bow / 2), main, material)
-		-- pulka prid'e: klin lezici na boku
-		add(model, root, Vector3.new(2.4, bow, s.X / 2),
-			CFrame.new(side * s.X / 4, 0.3, -s.Z / 2 + bow / 2) * CFrame.fromMatrix(Vector3.zero, Vector3.new(0, side, 0), Vector3.new(0, 0, 1), Vector3.new(side, 0, 0)),
-			main, material, "WedgePart")
+		add(model, root, V(0.7, high, body), CFrame.new(side * (s.X / 2 - 0.35), mid, bow / 2), main, material)
+		add(model, root, V(0.95, 0.45, body + 0.2), CFrame.new(side * (s.X / 2 - 0.35), mid + high / 2, bow / 2), trim, material)
+		add(model, root, V(0.2, 0.5, body), CFrame.new(side * (s.X / 2 + 0.02), mid + high * 0.12, bow / 2), trim, material)
+		local tip = CFrame.fromMatrix(Vector3.zero, V(0, side, 0), V(0, 0, -1), V(-side, 0, 0))
+		add(model, root, V(high, bow, s.X / 2), CFrame.new(side * s.X / 4, mid, -s.Z / 2 + bow / 2) * tip, main, material, "Wedge")
+		add(model, root, V(0.45, bow + 0.3, s.X / 2 + 0.15), CFrame.new(side * (s.X / 4 + 0.03), mid + high / 2, -s.Z / 2 + bow / 2) * tip, trim, material, "Wedge")
 	end
-	add(model, root, Vector3.new(s.X - 1.4, 2.4, 0.7), CFrame.new(0, 0.3, s.Z / 2 - 0.35), trim, material)
+	add(model, root, V(s.X - 1.2, high, 0.7), CFrame.new(0, mid, s.Z / 2 - 0.35), main, material)
+	add(model, root, V(s.X - 1, 0.45, 0.95), CFrame.new(0, mid + high / 2, s.Z / 2 - 0.35), trim, material)
+end
+-- Nafouknuta plachta ze tri pruhu
+local function sail(model: Model, root: BasePart, at: CFrame, wide: number, high: number, a: Color3, b: Color3)
+	for i = -1, 1 do
+		add(model, root, V(wide / 3 + 0.05, high, 0.25), at * CFrame.new(i * wide / 3, 0, math.abs(i) * wide * 0.05) * CFrame.Angles(0, i * -0.3, 0), if i == 0 then b else a, M.SmoothPlastic)
+	end
+	add(model, root, V(wide + 0.8, 0.45, 0.45), at * CFrame.new(0, high / 2, 0.3), DARK, M.Wood, "Cylinder")
+	add(model, root, V(wide + 0.4, 0.35, 0.35), at * CFrame.new(0, -high / 2, 0.3), DARK, M.Wood, "Cylinder")
+end
+local function lantern(model: Model, root: BasePart, x: number, y: number, z: number)
+	add(model, root, V(0.6, 0.9, 0.6), CFrame.new(x, y, z), LAMP, M.Neon)
+	add(model, root, V(0.9, 0.2, 0.9), CFrame.new(x, y + 0.5, z), INK, M.Metal)
+	add(model, root, V(0.9, 0.2, 0.9), CFrame.new(x, y - 0.5, z), INK, M.Metal)
+end
+local function ring(model: Model, root: BasePart, at: CFrame, size: number, color: Color3)
+	add(model, root, V(0.5, size, size), at, color, nil, "Cylinder")
+	add(model, root, V(0.54, size * 0.5, size * 0.5), at, INK, nil, "Cylinder")
+	add(model, root, V(0.52, size * 0.98, size * 0.2), at, CREAM)
 end
 
-function BoatModels.build(tier: number): (Model, BasePart, VehicleSeat)
+local looks: { (Model, BasePart, Vector3) -> () } = {}
+looks[1] = function(model, root, s) -- vor z klad
+	for i = -2, 2 do
+		local long = s.Z - math.abs(i) * 0.9
+		add(model, root, V(long, 1.8, 1.8), CFrame.new(i * 1.75, -0.5, 0) * FORE, if i % 2 == 0 then WOOD else C(160, 104, 60), M.Wood, "Cylinder")
+		add(model, root, V(long + 0.1, 1.2, 1.2), CFrame.new(i * 1.75, -0.5, 0) * FORE, PALE, M.Wood, "Cylinder")
+	end
+	for _, z in { -4.2, 5 } do
+		add(model, root, V(s.X, 0.5, 1.1), CFrame.new(0, 0.55, z), DARK, M.Wood)
+		for i = -2, 2 do add(model, root, V(0.5, 2, 1.5), CFrame.new(i * 1.75, 0.05, z), ROPE, M.SmoothPlastic) end
+	end
+	add(model, root, V(9.4, 0.5, 0.5), CFrame.new(-3.4, 5, -2.6) * UP, DARK, M.Wood, "Cylinder")
+	sail(model, root, CFrame.new(-3.4, 6.6, -3), 4.8, 4.4, CREAM, C(255, 228, 176))
+	add(model, root, V(1.1, 1, 0.3), CFrame.new(-2.2, 5.8, -3.05) * CFrame.Angles(0, 0, 0.2), CORAL, M.SmoothPlastic) -- zaplata
+	add(model, root, V(1.6, 0.9, 0.12), CFrame.new(-2.6, 10, -2.6), CORAL, M.SmoothPlastic)
+	add(model, root, V(2, 1.7, 1.7), CFrame.new(3, 1.4, -3) * UP, WOOD, M.WoodPlanks, "Cylinder")
+	add(model, root, V(0.3, 1.8, 1.8), CFrame.new(3, 1.4, -3) * UP, INK, M.Metal, "Cylinder")
+end
+looks[2] = function(model, root, s) -- veslice
+	hull(model, root, s, 2.6, C(66, 152, 160), CREAM, PALE, M.WoodPlanks)
+	for _, z in { -3.4, 6.6 } do add(model, root, V(s.X - 1.2, 0.4, 1.6), CFrame.new(0, 0.5, z), WOOD, M.WoodPlanks) end
+	for _, side in { -1, 1 } do
+		add(model, root, V(9, 0.35, 0.35), CFrame.new(side * 7, 1.6, 0) * CFrame.Angles(0, side * 0.3, side * -0.25), PALE, M.Wood, "Cylinder")
+		add(model, root, V(2.6, 0.2, 1.1), CFrame.new(side * 11.6, 0.4, -1.4) * CFrame.Angles(0, side * 0.3, side * -0.25), CORAL, M.Wood)
+		add(model, root, V(0.6, 0.8, 0.8), CFrame.new(side * (s.X / 2 - 0.3), 1.9, 0.6), BRASS, M.Metal)
+	end
+	add(model, root, V(3.6, 0.3, 0.3), CFrame.new(0, 2.6, -s.Z / 2 + 2) * UP, DARK, M.Wood, "Cylinder")
+	lantern(model, root, 0, 4.6, -s.Z / 2 + 2)
+	add(model, root, V(0.5, 2, 2), CFrame.new(2.4, -0.2, -5) * UP, ROPE, M.SmoothPlastic, "Cylinder")
+end
+looks[3] = function(model, root, s) -- motorovy clun s kabinkou
+	hull(model, root, s, 3, C(250, 246, 236), CORAL, PALE, M.SmoothPlastic)
+	add(model, root, V(s.X - 2.4, 1.8, 2.6), CFrame.new(0, 0.6, -3.4), CORAL)
+	add(model, root, V(s.X - 2.6, 2.6, 0.3), CFrame.new(0, 2.7, -3.6) * CFrame.Angles(-0.4, 0, 0), C(170, 226, 245), M.Glass).Transparency = 0.45
+	for _, side in { -1, 1 } do
+		add(model, root, V(6, 0.4, 0.4), CFrame.new(side * (s.X / 2 - 1), 4, -2.4) * UP, CREAM, M.SmoothPlastic, "Cylinder")
+		add(model, root, V(6, 0.4, 0.4), CFrame.new(side * (s.X / 2 - 1), 4, 6) * UP, CREAM, M.SmoothPlastic, "Cylinder")
+		add(model, root, V(3, 0.7, 2.4), CFrame.new(side * 3, 0, 8), CORAL, M.SmoothPlastic)
+		ring(model, root, CFrame.new(side * (s.X / 2 + 0.2), 0.7, 3), 2.2, CORAL)
+	end
+	for i = -2, 2 do add(model, root, V((s.X - 1) / 5, 0.4, 10), CFrame.new(i * (s.X - 1) / 5, 7.2 - math.abs(i) * 0.12, 1.8), if i % 2 == 0 then CORAL else CREAM, M.SmoothPlastic) end
+	add(model, root, V(2.6, 3.2, 2.2), CFrame.new(0, 1.6, s.Z / 2 + 0.6), INK, M.Metal)
+	add(model, root, V(2.7, 0.6, 2.3), CFrame.new(0, 2.6, s.Z / 2 + 0.6), GOLD, M.Metal)
+	lantern(model, root, 0, 2.6, -s.Z / 2 + 2.4)
+end
+looks[4] = function(model, root, s) -- zavodni clun
+	hull(model, root, s, 3.2, C(24, 62, 96), GOLD, C(44, 92, 124), M.SmoothPlastic)
+	add(model, root, V(s.X - 2, 1.4, 7), CFrame.new(0, 1, -6.4), C(24, 62, 96))
+	add(model, root, V(1.8, 0.2, 7.2), CFrame.new(0, 1.75, -6.4), GOLD)
+	add(model, root, V(s.X - 2.2, 2.6, 0.3), CFrame.new(0, 2.8, -2.6) * CFrame.Angles(-0.85, 0, 0), C(130, 230, 245), M.Glass).Transparency = 0.4
+	for _, side in { -1, 1 } do
+		add(model, root, V(0.25, 0.4, s.Z * 0.66), CFrame.new(side * (s.X / 2 + 0.12), -0.3, 3.8), C(80, 235, 245), M.Neon)
+		add(model, root, V(0.5, 4.4, 1.8), CFrame.new(side * 4.2, 3.2, s.Z / 2 - 2) * CFrame.Angles(0.25, 0, 0), C(24, 62, 96))
+		add(model, root, V(4, 2.2, 2.2), CFrame.new(side * 2.8, 0.7, s.Z / 2 + 1.2) * FORE, C(70, 84, 100), M.Metal, "Cylinder")
+		add(model, root, V(0.6, 2.5, 2.5), CFrame.new(side * 2.8, 0.7, s.Z / 2 + 2.6) * FORE, GOLD, M.Metal, "Cylinder")
+		add(model, root, V(2.8, 2, 0.7), CFrame.new(side * 3.2, 0.7, 8.6) * CFrame.Angles(0.2, 0, 0), CREAM, M.SmoothPlastic)
+		add(model, root, V(2.8, 0.6, 2.4), CFrame.new(side * 3.2, -0.1, 7.4), CREAM, M.SmoothPlastic)
+		add(model, root, V(0.8, 0.8, 0.4), CFrame.new(side * 2.4, 1.2, -s.Z / 2 + 4.4), LAMP, M.Neon)
+	end
+	add(model, root, V(s.X + 1.6, 0.4, 2.6), CFrame.new(0, 5.4, s.Z / 2 - 1.6), GOLD)
+end
+looks[5] = function(model, root, s) -- hvezdna plachetnice
+	local plum, violet, sky = C(74, 52, 132), C(112, 82, 178), C(214, 196, 255)
+	hull(model, root, s, 4.6, plum, GOLD, C(196, 150, 104), M.WoodPlanks)
+	-- zadni kajuta s okenky
+	add(model, root, V(s.X - 1.6, 4.4, 8), CFrame.new(0, 2.8, s.Z / 2 - 4.6), violet, M.WoodPlanks)
+	add(model, root, V(s.X - 0.6, 0.6, 9), CFrame.new(0, 5.2, s.Z / 2 - 4.6), GOLD)
+	for i = -1, 1 do add(model, root, V(2, 2, 0.3), CFrame.new(i * 3.8, 3, s.Z / 2 - 0.5), LAMP, M.Neon) end
+	for _, side in { -1, 1 } do
+		for i = 0, 2 do add(model, root, V(0.3, 1.5, 1.5), CFrame.new(side * (s.X / 2 + 0.05), 0.2, -2 + i * 5), LAMP, M.Neon, "Cylinder") end
+		add(model, root, V(0.5, 2, 8.6), CFrame.new(side * (s.X / 2 - 0.8), 6.4, s.Z / 2 - 4.6), plum, M.WoodPlanks)
+		lantern(model, root, side * (s.X / 2 - 1), 8.2, s.Z / 2 - 0.8)
+	end
+	for i, mast in { { -8, 17, 13 }, { 5, 14, 11 } } do
+		local z, high, wide = mast[1], mast[2], mast[3]
+		if i == 2 then z = s.Z / 2 - 6 end
+		local base = if i == 1 then -0.5 else 5.4
+		add(model, root, V(high, 0.8, 0.8), CFrame.new(0, base + high / 2, z) * UP, DARK, M.Wood, "Cylinder")
+		sail(model, root, CFrame.new(0, base + high * 0.56, z - 0.9), wide, high * 0.42, sky, CREAM)
+		sail(model, root, CFrame.new(0, base + high * 0.86, z - 0.8), wide * 0.68, high * 0.2, CREAM, sky)
+		add(model, root, V(2.8, 1.2, 0.15), CFrame.new(1.4, base + high + 0.4, z), GOLD, M.SmoothPlastic)
+	end
+	add(model, root, V(1.8, 1.8, 0.35), CFrame.new(0, 9.1, -9.15) * CFrame.Angles(0, 0, math.pi / 4), GOLD, M.Neon) -- hvezda na plachte
+	add(model, root, V(1.8, 1.8, 0.36), CFrame.new(0, 9.1, -9.15), GOLD, M.Neon)
+	add(model, root, V(7, 0.7, 0.7), CFrame.new(0, 3, -s.Z / 2 - 1.4) * CFrame.Angles(0.3, 0, 0) * FORE, DARK, M.Wood, "Cylinder")
+	add(model, root, V(2.2, 2.2, 2.2), CFrame.new(0, 1.9, -s.Z / 2 - 0.6), C(255, 240, 150), M.Neon, "Ball")
+end
+
+-- Vylepseni videt na clunu
+local function gear(model: Model, root: BasePart, tier: number, s: Vector3, fit: { [string]: number })
+	local back, edge, top = s.Z / 2, s.X / 2, ({ 0.8, 1.6, 2, 2.2, 3.6 })[tier] or 2
+	for i = 1, fit.motor or 0 do -- mosazne vyfuky na zadi
+		local x = (i - ((fit.motor or 0) + 1) / 2) * 1.35
+		add(model, root, V(2.4, 0.8, 0.8), CFrame.new(x, -0.2, back + 0.8) * FORE, BRASS, M.Metal, "Cylinder")
+		add(model, root, V(0.3, 1, 1), CFrame.new(x, -0.2, back + 2) * FORE, CORAL, M.Neon, "Cylinder")
+	end
+	for i = 1, math.min(fit.basket or 0, 6) do -- bedny na palube
+		local side = if i % 2 == 0 then 1 else -1
+		local size = 1.7 + tier * 0.12
+		local layer = (i - 1) // 4
+		local at = CFrame.new(side * (edge - 1.7), -0.4 + size / 2 + layer * size, -1.2 - ((i - 1) // 2 % 2) * (size + 0.2)) * CFrame.Angles(0, i * 0.25, 0)
+		add(model, root, V(size, size, size), at, PALE, M.WoodPlanks)
+		add(model, root, V(size + 0.1, 0.3, size + 0.1), at, FOAM, M.SmoothPlastic)
+	end
+	local net = fit.net or 0
+	if net > 0 then -- sitka na tyci, s urovni roste
+		local hoop = 1.8 + net * 0.25
+		local at = CFrame.new(edge + 0.4, top + 2.4, back - 3) * CFrame.Angles(0, 0, -0.35)
+		add(model, root, V(6, 0.3, 0.3), at * UP, DARK, M.Wood, "Cylinder")
+		add(model, root, V(0.35, hoop, hoop), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, CORAL, nil, "Cylinder")
+		add(model, root, V(0.45, hoop * 0.76, hoop * 0.76), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, C(225, 245, 245), nil, "Cylinder")
+	end
+	local radar = fit.radar or 0
+	if radar > 0 then
+		local at = CFrame.new(-edge + 0.8, top + 1, -s.Z * 0.12)
+		add(model, root, V(2.6, 0.4, 0.4), at * UP, DARK, M.Wood, "Cylinder")
+		add(model, root, V(1.8 + radar * 0.3, 0.9, 0.9), at * CFrame.new(0, 1.5, -0.4) * CFrame.Angles(0.2, 0, 0) * FORE, BRASS, M.Metal, "Cylinder")
+		add(model, root, V(0.5, 1.2, 1.2), at * CFrame.new(0, 1.7, -1.2 - radar * 0.15) * CFrame.Angles(0.2, 0, 0) * FORE, CORAL, nil, "Cylinder")
+	end
+	local turbo = fit.turbo or 0
+	if turbo > 0 then for _, side in { -1, 1 } do -- raketky na zadi
+		local long = 2.6 + turbo * 0.7
+		local at = CFrame.new(side * (edge - 1.6), top + 0.4, back - long / 2 + 0.6)
+		add(model, root, V(long, 1.5, 1.5), at * FORE, CREAM, nil, "Cylinder")
+		add(model, root, V(1.5, 1.5, 1.8), at * CFrame.new(0, 0, -long / 2), CORAL, nil, "Oval")
+		local nozzle = add(model, root, V(0.5, 1.8, 1.8), at * CFrame.new(0, 0, long / 2) * FORE, INK, M.Metal, "Cylinder")
+		if side == 1 then
+			local fire = Instance.new("ParticleEmitter")
+			fire.Name, fire.Enabled, fire.Rate, fire.Lifetime, fire.Speed = "Flame", false, 40, NumberRange.new(0.25, 0.45), NumberRange.new(12, 18)
+			fire.EmissionDirection, fire.SpreadAngle, fire.LightEmission = Enum.NormalId.Left, Vector2.new(12, 12), 0.8
+			fire.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 2), NumberSequenceKeypoint.new(1, 0.3) })
+			fire.Color = ColorSequence.new(C(255, 230, 120), C(255, 90, 50))
+			fire.Parent = nozzle
+		end
+	end end
+	local magnet = fit.magnet or 0
+	if magnet > 0 then -- podkova na pridi
+		local k = 0.9 + magnet * 0.25
+		local at = CFrame.new(0, top + 2.2 * k, -s.Z / 2 + s.Z * 0.12)
+		add(model, root, V(2.4, 0.4, 0.4), at * CFrame.new(0, -1.8 * k, 0) * UP, DARK, M.Wood, "Cylinder")
+		add(model, root, V(3 * k, 0.9 * k, 0.9 * k), at * CFrame.new(0, -0.8 * k, 0), CORAL)
+		for _, side in { -1, 1 } do
+			add(model, root, V(0.9 * k, 1.8 * k, 0.9 * k), at * CFrame.new(side * 1.05 * k, 0.2 * k, 0), CORAL)
+			add(model, root, V(0.94 * k, 0.7 * k, 0.94 * k), at * CFrame.new(side * 1.05 * k, 1.3 * k, 0), CREAM)
+		end
+	end
+end
+
+function BoatModels.build(tier: number, fit: { [string]: number }?): (Model, BasePart, VehicleSeat)
 	local info = Config.BOATS[tier]
 	local s = info.size
 	local model = Instance.new("Model")
@@ -45,60 +224,30 @@ function BoatModels.build(tier: number): (Model, BasePart, VehicleSeat)
 	root.Anchored = true
 	root.Parent = model
 	model.PrimaryPart = root
-	local plastic, wood, neon, metal = Enum.Material.SmoothPlastic, Enum.Material.WoodPlanks, Enum.Material.Neon, Enum.Material.Metal
+	looks[math.min(tier, #looks)](model, root, s)
+	gear(model, root, tier, s, fit or {})
 
-	if tier == 1 then
-		for i = -2, 2 do
-			local log = add(model, root, Vector3.new(s.Z, 1.7, 1.7), CFrame.new(i * 1.75, -0.5, 0) * CFrame.Angles(0, math.pi / 2, 0), if i % 2 == 0 then WOOD else DARK, Enum.Material.Wood) :: Part
-			log.Shape = Enum.PartType.Cylinder
-		end
-		add(model, root, Vector3.new(s.X, 0.4, 1), CFrame.new(0, 0.5, -4), DARK, Enum.Material.Wood)
-		add(model, root, Vector3.new(s.X, 0.4, 1), CFrame.new(0, 0.5, 5), DARK, Enum.Material.Wood)
-		add(model, root, Vector3.new(0.4, 9, 0.4), CFrame.new(-3.6, 5, -2.5), DARK, Enum.Material.Wood)
-		add(model, root, Vector3.new(4.5, 3, 0.2), CFrame.new(-3.6, 7.9, -2.8), Color3.fromRGB(255, 235, 190), plastic).Transparency = 0.2
-	elseif tier == 2 then
-		hull(model, root, s, WOOD, DARK, wood)
-		add(model, root, Vector3.new(s.X - 1, 0.4, 1.5), CFrame.new(0, 0.7, -2), DARK, wood)
-		for _, side in { -1, 1 } do
-			add(model, root, Vector3.new(7, 0.3, 0.3), CFrame.new(side * 6, 1.4, 0) * CFrame.Angles(0, side * 0.3, side * -0.25), WOOD, Enum.Material.Wood)
-			add(model, root, Vector3.new(0.75, 0.3, s.Z * 0.6), CFrame.new(side * (s.X / 2 - 0.35), 1.6, 2), Color3.fromRGB(80, 200, 190), plastic)
-		end
-	elseif tier == 3 then
-		hull(model, root, s, Color3.fromRGB(245, 245, 245), Color3.fromRGB(230, 80, 65), plastic)
-		add(model, root, Vector3.new(s.X - 2, 2.2, 0.3), CFrame.new(0, 2.4, -2.8) * CFrame.Angles(-0.45, 0, 0), Color3.fromRGB(150, 220, 255), Enum.Material.Glass).Transparency = 0.45
-		add(model, root, Vector3.new(2.2, 3, 2), CFrame.new(0, 1.8, s.Z / 2 + 0.6), Color3.fromRGB(50, 55, 65), metal)
-		for _, side in { -1, 1 } do
-			add(model, root, Vector3.new(0.75, 0.35, s.Z * 0.7), CFrame.new(side * (s.X / 2 - 0.3), 1.6, 2.5), Color3.fromRGB(230, 80, 65), plastic)
-		end
-	elseif tier == 4 then
-		hull(model, root, s, Color3.fromRGB(35, 45, 80), Color3.fromRGB(30, 210, 230), plastic)
-		add(model, root, Vector3.new(s.X - 2, 2, 0.3), CFrame.new(0, 2.3, -3.5) * CFrame.Angles(-0.8, 0, 0), Color3.fromRGB(120, 230, 255), Enum.Material.Glass).Transparency = 0.4
-		add(model, root, Vector3.new(s.X + 1, 0.4, 2.2), CFrame.new(0, 4.6, s.Z / 2 - 2), Color3.fromRGB(35, 45, 80), plastic)
-		for _, side in { -1, 1 } do
-			add(model, root, Vector3.new(0.4, 3.4, 1.2), CFrame.new(side * 3.5, 3, s.Z / 2 - 2), Color3.fromRGB(35, 45, 80), plastic)
-			add(model, root, Vector3.new(0.2, 0.4, s.Z * 0.65), CFrame.new(side * (s.X / 2 + 0.05), 0.6, 2.5), Color3.fromRGB(30, 230, 255), neon)
-			add(model, root, Vector3.new(1.6, 1.6, 2), CFrame.new(side * 2.4, 0.4, s.Z / 2 + 0.8), Color3.fromRGB(60, 65, 80), metal)
-		end
-	else
-		hull(model, root, s, Color3.fromRGB(80, 55, 150), Color3.fromRGB(255, 205, 80), plastic)
-		add(model, root, Vector3.new(0.7, 17, 0.7), CFrame.new(0, 9, -4), Color3.fromRGB(255, 205, 80), metal)
-		add(model, root, Vector3.new(11, 6, 0.3), CFrame.new(0, 12, -4.6), Color3.fromRGB(205, 180, 255), plastic).Transparency = 0.3
-		add(model, root, Vector3.new(7, 3, 0.3), CFrame.new(0, 17, -4.6), Color3.fromRGB(235, 220, 255), plastic).Transparency = 0.3
-		local star = add(model, root, Vector3.new(2.4, 2.4, 2.4), CFrame.new(0, 1.8, -s.Z / 2 - 0.6), Color3.fromRGB(255, 240, 140), neon) :: Part
-		star.Shape = Enum.PartType.Ball
-		for _, side in { -1, 1 } do
-			add(model, root, Vector3.new(0.3, 0.5, s.Z * 0.68), CFrame.new(side * (s.X / 2 + 0.05), 1, 3.4), Color3.fromRGB(255, 230, 120), neon)
-		end
+	local function chair(class: string, at: CFrame): any
+		local seat = Instance.new(class) :: any
+		seat.Size, seat.Color, seat.Material = V(2.6, 0.6, 2.6), DARK, M.WoodPlanks
+		seat.CFrame = root.CFrame * at
+		seat.Massless, seat.CanCollide, seat.CanTouch = true, false, class == "Seat"
+		seat.TopSurface = Enum.SurfaceType.Smooth
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0, weld.Part1, weld.Parent = root, seat, seat
+		seat.Parent = model
+		return seat
 	end
-
-	local seat = Instance.new("VehicleSeat")
-	seat.Name, seat.Size, seat.Color = "Seat", Vector3.new(2.6, 0.6, 2.6), DARK
-	seat.CFrame = root.CFrame * CFrame.new(0, 0.5, 2.5)
+	local seat: VehicleSeat = chair("VehicleSeat", CFrame.new(0, 0.5, 2.5))
+	seat.Name = "Seat"
 	seat.HeadsUpDisplay, seat.MaxSpeed, seat.Torque = false, 0, 0
-	seat.Massless, seat.CanCollide = true, false
-	local weld = Instance.new("WeldConstraint")
-	weld.Part0, weld.Part1, weld.Parent = root, seat, seat
-	seat.Parent = model
+	for i = 1, info.friends do -- kamaradi si sednou dotykem
+		local side = if info.friends == 1 then 0 elseif i % 2 == 0 then 1 else -1
+		local z = if info.friends == 1 then -3.4 else 6.4 - ((i - 1) // 2) * (s.Z * 0.2)
+		if i == info.friends and i % 2 == 1 and i > 1 then side, z = 0, -s.Z * 0.2 end
+		local extra = chair("Seat", CFrame.new(side * (s.X / 2 - 2.6), 0.5, z))
+		extra.Name = "Friend"
+	end
 
 	local attachment = Instance.new("Attachment")
 	attachment.Name = "Drive"

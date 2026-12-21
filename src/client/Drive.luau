@@ -24,6 +24,18 @@ function Drive.seat(): VehicleSeat?
 	return nil
 end
 
+-- Turbo: kratke zrychleni, pak se dobiji. Vrati, kolik sekund jeste jede a kolik zbyva do dalsiho.
+local boostEnd, boostReady = 0, 0
+function Drive.turbo(): (number, number)
+	return math.max(boostEnd - os.clock(), 0), math.max(boostReady - os.clock(), 0)
+end
+function Drive.boost()
+	local level = if state then state.up.turbo else 0
+	local now = os.clock()
+	if level < 1 or now < boostReady or not Drive.seat() then return end
+	boostEnd, boostReady = now + Config.FIT.turbo.time[level], now + Config.FIT.turbo.time[level] + Config.FIT.turbo.wait[level]
+end
+
 function Drive.start(stick: InputAction)
 	local current: VehicleSeat? = nil
 	local speed, yaw, lastBlocked = 0, 0, 0
@@ -52,9 +64,17 @@ function Drive.start(stick: InputAction)
 		if throttle == 0 and math.abs(steer) > 0.3 then throttle = 0.35 end -- samotne zataceni clun trochu rozjede
 
 		local top = Economy.speed(state.boat, state.up.motor)
+		local boosting = os.clock() < boostEnd
+		if boosting then
+			top *= 1 + Config.FIT.turbo.power
+			throttle = math.max(throttle, 1)
+		end
 		local target = if throttle >= 0 then throttle * top else throttle * top * 0.45
-		speed += (target - speed) * (1 - math.exp(-dt * 2.2))
+		speed += (target - speed) * (1 - math.exp(-dt * (if boosting then 5 else 2.2)))
 		yaw -= steer * (1.75 - 0.55 * math.min(top / 130, 1)) * dt
+
+		local flame = seat.Parent and seat.Parent:FindFirstChild("Flame", true)
+		if flame and flame:IsA("ParticleEmitter") then flame.Enabled = boosting end
 
 		local direction = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
 		local velocity = direction * speed

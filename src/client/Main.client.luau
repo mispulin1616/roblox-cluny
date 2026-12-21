@@ -74,6 +74,7 @@ StateEvent.OnClientEvent:Connect(function(s)
 	Hud.setState(s)
 	Drive.setState(s)
 	Creatures.setNet(s.up.net)
+	Creatures.setTools(s.up.radar, s.up.magnet, s.boat)
 end)
 SpawnEvent.OnClientEvent:Connect(Creatures.update)
 NoticeEvent.OnClientEvent:Connect(function(kind, data)
@@ -86,9 +87,13 @@ NoticeEvent.OnClientEvent:Connect(function(kind, data)
 			Hud.setCoins(data)
 		end
 	elseif kind == "caught" then
-		Hud.toast(`{Config.BOSSES[data.boss]} caught you and set {data.count} {if data.count == 1 then "creature" else "creatures"} free!\nYour pearls, coins and pets are safe.`, Color3.fromRGB(255, 170, 130))
+		local zone, rarity = Economy.parse(data.id or "")
+		local name = if zone and rarity then (Config.NAMES :: any)[zone][rarity] else "creature"
+		task.delay(if data.kept > 0 then 3 else 0, function()
+			Hud.toast(`{Config.ZONES[data.boss].boss} took back the {name}!\n{if data.kept > 0 then "Your other creatures are safe at the dock." else "Everything else is safe."}`, Color3.fromRGB(255, 170, 130))
+		end)
 	elseif kind == "escaped" then
-		Hud.toast(`You got away from {Config.BOSSES[data.boss]}!`, Color3.fromRGB(120, 255, 190))
+		Hud.toast(`You got away from {Config.ZONES[data.boss].boss}!\nBrave bonus: +{Economy.short(data.extra)} pearls`, Color3.fromRGB(120, 255, 190))
 	elseif kind == "nosave" then
 		Hud.toast("Your progress is not being saved. Try rejoining the game.", Color3.fromRGB(255, 180, 120))
 	end
@@ -112,6 +117,17 @@ inputs.Book.Pressed:Connect(function()
 end)
 inputs.Pets.Pressed:Connect(function() if not Hud.isOpen() then Hud.open("pets") end end)
 inputs.Close.Pressed:Connect(function() if Hud.isOpen() then Hud.close() end end)
+
+inputs.Turbo.Pressed:Connect(function() if not Hud.isOpen() then Drive.boost() end end)
+Hud.boost = Drive.boost
+Creatures.sailing = function() return Drive.seat() ~= nil end
+Creatures.pull = function(key)
+	if state and #state.basket < Economy.capacity(state.boat, state.up.basket) then call("catch", key) end
+end
+RunService.Heartbeat:Connect(function()
+	local left, wait = Drive.turbo()
+	Hud.setTurbo(state ~= nil and state.up.turbo > 0 and Drive.seat() ~= nil, left > 0, wait)
+end)
 
 Hud.start()
 Creatures.start()
@@ -157,14 +173,14 @@ local function goal(): (string, string?)
 	elseif next(state.placed) == nil then
 		return "Put a pet in your pen to make coins!", "paw"
 	end
-	local nextBoat = Config.BOATS[state.boat + 1]
+	local nextBoat = Config.BOATS[state.owned + 1]
 	local name = if nextBoat then nextBoat.name else "Rebirth"
-	local price = if nextBoat then Economy.boatPrice(state.boat + 1, state.rebirths) else Economy.rebirthPrice(state.rebirths)
+	local price = if nextBoat then Economy.boatPrice(state.owned + 1, state.rebirths) else Economy.rebirthPrice(state.rebirths)
 	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.`, if nextBoat then "boat" else "rebirth" end
 	return `Next goal: {name}\n{Economy.short(state.coins)} / {Economy.short(price)} coins`, "coin"
 end
 
-local HOURS = { [0] = 16.7, 15.2, 16.9, 18, 21.5 } -- 0 = ostrov, vzdy teple odpoledne
+local HOME_HOUR = 15.8 -- na ostrove je vzdy teple odpoledne
 local lastZone = 0
 task.spawn(function()
 	while not player:GetAttribute("Loaded") do
@@ -186,7 +202,7 @@ task.spawn(function()
 			if zone ~= lastZone then
 				lastZone = zone
 				if zone > 0 then Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color) end
-				TweenService:Create(Lighting, TweenInfo.new(3), { ClockTime = HOURS[zone] }):Play()
+				TweenService:Create(Lighting, TweenInfo.new(3), { ClockTime = if zone == 0 then HOME_HOUR else Config.ZONES[zone].hour }):Play()
 			end
 		end
 	end

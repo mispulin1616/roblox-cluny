@@ -1,41 +1,50 @@
-"""Odhad tempa hry: za kolik minut ma prumerny hrac jednotlive lode a rebirth."""
-import random,statistics as st
-W=[60,25,10,3.8,1,.2];F=[0,.5,1,1.5,2,2];V=[5,12,35,120,500,2500];ZM=[1,4,14,45]
-B=[(0,36,4,1),(400,44,6,2),(6000,56,9,3),(40000,70,12,3),(300000,90,16,4)]
-UP={'motor':(120,1.9),'basket':(180,2.0),'luck':(250,2.0),'net':(100,1.8),'pen':(300,2.3)}
-EGG=[(40,1),(300,4),(1800,14),(9000,45)];RATE=[1,2,4,9,25,90]
-SP=[210,250,280,290];D=[430,790,1160,1500];REB=1000000;SCALE=9
+"""Odhad tempa hry: za kolik minut ma dobry hrac jednotlive lode a rebirth. Cisla cte z Config.luau, takze staci menit Config."""
+import random,re,pathlib,statistics as st
+T=(pathlib.Path(__file__).resolve().parent.parent/"src/shared/Config.luau").read_text(encoding="utf-8")
+num=lambda k,s: float(re.search(k+r" = ([\d.]+)",s)[1])
+def block(name): a=T.index(f"Config.{name} = {{"); return T[a:T.index("\n}",a)].split("\n")[1:]
+RA=[l for l in block("RARITIES") if "weight" in l]; W=[num("weight",l) for l in RA];F=[num("luck",l) for l in RA];V=[num("value",l) for l in RA]
+Z=[l for l in block("ZONES") if "inner" in l];ZM=[num("mult",l) for l in Z];D=[(num("inner",l)+num("outer",l))/2 for l in Z]
+SP=[((num("outer",l)**2-num("inner",l)**2)*3.14/num("slots",l))**.5*1.05 for l in Z]; ZB=[int(num("boat",l)) for l in Z]
+B=[dict(price=num("price",m[0]),speed=num("speed",m[0]),basket=num("basket",m[0]),fit={k:[float(x) for x in v.split(",")] for k,v in re.findall(r"(\w+) = \{ ([\d, ]+) \}",m[1])}) for m in re.finditer(r"\{ name[^\n]*\n\t\tfit = \{(.*)\} \},",T[T.index("Config.BOATS = {"):T.index("Config.FIT_ORDER")])]
+U={m[1]:(float(m[2]),float(m[3])) for m in re.finditer(r"(luck|pen) = \{ name.*?base = (\d+), growth = ([\d.]+)",T)}
+EGG=[(num("price",l),num("mult",l)) for l in block("EGGS") if "price" in l]; RATE=[float(x) for x in re.search(r"PET_RATES = \{ ([^}]+) \}",T)[1].split(",")]
+G=lambda k: num("Config."+k,T); REB,SCALE,SHARE=G("REBIRTH_BASE"),G("REBIRTH_SCALE"),G("CATCH_SHARE")
 def run(seed,n):
-    r=random.Random(seed);t=0;c=0;p=0;pets=[];seen=set();pen=0;out=[]
+    r=random.Random(seed);t=0;pets=[];seen=set();pen=0;out=[]
     for reb in range(n):
-        k0=1+SCALE*reb;need=REB*k0*(1+.5*reb);b=0;u=dict.fromkeys(UP,0);u['pen']=pen;c=p=0;log={};t0=t
+        k0=1+SCALE*reb;need=REB*k0*(1+.5*reb);b=0;fit={};u={'luck':0,'pen':pen};c=p=0;log={};t0=t
         while True:
-            z=B[b][3]-1;sp=B[b][1]*(1+.05*u['motor']);cap=B[b][2]+u['basket'];L=1+.1*u['luck']+.05*reb
+            g=lambda k: fit.get(k,0)
+            z=max(i for i,q in enumerate(ZB) if b+1>=q);sp=B[b]["speed"]*(1+.05*g('motor'));cap=int(B[b]["basket"]+g('basket'));L=1+.1*u['luck']+.05*reb
             w=[a*(1+(L-1)*f) for a,f in zip(W,F)];m=1+.5*reb
-            dt=2*(D[z]-250)/sp+cap*(SP[z]/sp+3-.12*u['net'])+25
+            dt=2*(D[z]-250)/sp+cap*(SP[z]/sp+3-.12*g('net'))+25
             t+=dt;slots=5+u['pen'];c+=dt*sum(sorted(pets,reverse=True)[:slots])*m
             for _ in range(cap):
-                i=r.choices(range(6),w)[0];v=V[i]*ZM[z]*m*(1+.02*len(seen))*1.2
+                i=r.choices(range(6),w)[0];v=V[i]*ZM[z]*m*(1+.02*len(seen));p+=v*SHARE
                 if (z,i) not in seen: seen.add((z,i));v*=3
                 p+=v
-            for e in range(3,-1,-1):
+            for e in range(len(EGG)-1,-1,-1):
                 price,mult=EGG[e]
                 worst=min(sorted(pets,reverse=True)[:slots]) if len(pets)>=slots else 0
                 while p>=price and (2.0*mult>worst*.5 or worst==0):
                     p-=price;pets.append(RATE[r.choices(range(6),w)[0]]*mult)
                     worst=min(sorted(pets,reverse=True)[:slots]) if len(pets)>=slots else 0
             while True:
-                if b<4 and c>=B[b+1][0]*k0: b+=1;c-=B[b][0]*k0;log[f'boat{b+1}']=(t-t0)/60;continue
-                ks=[x for x in UP if u[x]<10]
-                goal=B[b+1][0]*k0 if b<4 else need
-                k=min(ks,key=lambda x:UP[x][0]*UP[x][1]**u[x],default=None)
-                if k:
-                    q=UP[k][0]*UP[k][1]**u[k]*k0
-                    if q<=c and q<goal*.25: c-=q;u[k]+=1;continue
+                if b<len(B)-1 and c>=B[b+1]["price"]*k0: b+=1;c-=B[b]["price"]*k0;fit={};log[f'boat{b+1}']=(t-t0)/60;continue
+                goal=B[b+1]["price"]*k0 if b<len(B)-1 else need
+                ch=[(v[g(k)],k) for k,v in B[b]["fit"].items() if g(k)<len(v)]+[(U[k][0]*U[k][1]**u[k],k) for k in U if u[k]<10]
+                if ch:
+                    q,k=min(ch);q*=k0
+                    if q<=c and q<goal*.25:
+                        c-=q
+                        if k in u: u[k]+=1
+                        else: fit[k]=g(k)+1
+                        continue
                 break
-            if b==4 and c>=need: break
+            if b==len(B)-1 and c>=need: break
             if t-t0>5*3600: break
         pen=u['pen'];log['rebirth']=(t-t0)/60;log['cps']=sum(sorted(pets,reverse=True)[:5+pen])*m;out.append(log)
     return out
-R=[run(s,5) for s in range(150)]
-for i in range(5): print(i,{k:round(st.median([x[i].get(k,999) for x in R]),1) for k in ['boat2','boat3','boat4','boat5','rebirth','cps']})
+R=[run(s,4) for s in range(100)]
+for i in range(4): print(i,{k:round(st.median([x[i].get(k,999) for x in R]),1) for k in ['boat2','boat3','boat4','boat5','rebirth','cps']})

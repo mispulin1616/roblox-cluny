@@ -44,7 +44,7 @@ local function berth(player: Player): CFrame
 	berths[index] = player
 	local n = index - 1
 	local side = if n % 2 == 0 then 1 else -1
-	return CFrame.new(side * (22 + 20 * (n // 8)), Config.WATER_Y + 1.2, 235 + (n // 2 % 4) * 32) * CFrame.Angles(0, math.pi, 0)
+	return CFrame.new(side * (24 + 24 * (n // 8)), Config.WATER_Y + 1.2, 238 + (n // 2 % 4) * 42) * CFrame.Angles(0, math.pi, 0)
 end
 
 function Boats.leave(player: Player)
@@ -55,7 +55,7 @@ function Boats.leave(player: Player)
 end
 
 -- Clun se objevi u mola, nebo u hrace, kdyz zrovna plave na sirem mori.
-function Boats.summon(player: Player, tier: number, sit: boolean): boolean
+function Boats.summon(player: Player, tier: number, fit: { [string]: number }, sit: boolean): boolean
 	local character = player.Character
 	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 	local hrp = character and character:FindFirstChild("HumanoidRootPart") :: BasePart?
@@ -67,7 +67,7 @@ function Boats.summon(player: Player, tier: number, sit: boolean): boolean
 		else berth(player)
 	humanoid.Sit = false
 	Boats.remove(player)
-	local model, root, seat = BoatModels.build(tier)
+	local model, root, seat = BoatModels.build(tier, fit)
 	model:SetAttribute("Owner", player.UserId)
 	model:PivotTo(at)
 	;(root:FindFirstChild("Turn") :: AlignOrientation).CFrame = at.Rotation

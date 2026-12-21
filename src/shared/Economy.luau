@@ -131,20 +131,45 @@ function Economy.best(pets: { [string]: number }, slots: number): { [string]: nu
 	return out
 end
 
+-- Vylepseni clunu. bought = kolik urovni si hrac koupil, skutecna uroven je o uroven zadarmo vyssi. 0 = clun to nema.
+function Economy.fitLevel(boat: number, key: string, bought: number?): number
+	local b = Config.BOATS[boat]
+	return if b and (b.fit :: any)[key] then (Config.FIT :: any)[key].free + (bought or 0) else 0
+end
+
+function Economy.fitMax(boat: number, key: string): number
+	local b = Config.BOATS[boat]
+	local prices = b and (b.fit :: any)[key]
+	return if prices then (Config.FIT :: any)[key].free + #prices else 0
+end
+
+function Economy.fits(boat: number, bought: { [string]: number }): { [string]: number }
+	local out = {}
+	for _, key in Config.FIT_ORDER do out[key] = Economy.fitLevel(boat, key, bought[key]) end
+	return out
+end
+
+-- Cena dalsi urovne, nil = uz je na maximu.
+function Economy.fitPrice(boat: number, key: string, bought: number, rebirths: number): number?
+	local prices = (Config.BOATS[boat].fit :: any)[key]
+	local price = prices and prices[bought + 1]
+	return if price then price * Economy.scale(rebirths) else nil
+end
+
 function Economy.capacity(boat: number, level: number): number
 	return Config.BOATS[boat].basket + level
 end
 
 function Economy.speed(boat: number, level: number): number
-	return Config.BOATS[boat].speed * (1 + 0.05 * level)
+	return Config.BOATS[boat].speed * (1 + Config.FIT.motor.power * level)
 end
 
 function Economy.catchRange(level: number): number
-	return Config.CATCH_RANGE + level * 1.5
+	return Config.CATCH_RANGE + (Config.FIT.net.reach[level] or 0)
 end
 
 function Economy.hold(rarity: number, level: number): number
-	return Config.RARITIES[rarity].hold * (1 - 0.06 * level)
+	return Config.RARITIES[rarity].hold * (1 - (Config.FIT.net.quick[level] or 0))
 end
 
 function Economy.maxRadius(boat: number): number
