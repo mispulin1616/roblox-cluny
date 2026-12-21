@@ -18,7 +18,7 @@ try:
         if i==0: s.shot("caught")
         print(s.lua(HUD,"Client"))
     s.shot("full")
-    s.lua('workspace.Boats.Boat:PivotTo(CFrame.new(22,1.2,170))',"Client"); time.sleep(1.2)
+    s.lua('workspace.Boats.Boat:PivotTo(CFrame.new(22,1.2,270))',"Client"); time.sleep(1.2)
     print(s.lua(HUD,"Client")); s.shot("deposit")
     print(s.call("get_console_output")[0].get("text"))
 finally: s.close()

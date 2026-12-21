@@ -154,7 +154,7 @@ local function berth(player: Player): CFrame
 	berths[index] = player
 	local n = index - 1
 	local side = if n % 2 == 0 then 1 else -1
-	return CFrame.new(side * (22 + 20 * (n // 8)), Config.WATER_Y + 1.2, 135 + (n // 2 % 4) * 32) * CFrame.Angles(0, math.pi, 0)
+	return CFrame.new(side * (22 + 20 * (n // 8)), Config.WATER_Y + 1.2, 235 + (n // 2 % 4) * 32) * CFrame.Angles(0, math.pi, 0)
 end
 
 function Boats.leave(player: Player)
@@ -172,7 +172,7 @@ function Boats.summon(player: Player, tier: number, sit: boolean): boolean
 	if not humanoid or not hrp or humanoid.Health <= 0 then return false end
 	local radius = Vector2.new(hrp.Position.X, hrp.Position.Z).Magnitude
 	local seaX, seaZ = MapData.pushOut(hrp.Position.X, hrp.Position.Z)
-	local at = if radius > 260
+	local at = if radius > Config.HARBOR
 		then CFrame.new(seaX, Config.WATER_Y + 1.2, seaZ) * CFrame.Angles(0, math.atan2(-hrp.CFrame.LookVector.X, -hrp.CFrame.LookVector.Z), 0)
 		else berth(player)
 	humanoid.Sit = false

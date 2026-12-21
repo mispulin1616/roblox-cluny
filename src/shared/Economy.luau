@@ -53,13 +53,82 @@ function Economy.value(zone: number, rarity: number, multiplier: number): number
 	return math.floor(Config.RARITIES[rarity].value * Config.ZONES[zone].mult * multiplier + 0.5)
 end
 
-function Economy.upgradePrice(key: string, level: number): number
+-- Ceny v coinech rostou s kazdym rebirthem.
+function Economy.scale(rebirths: number): number
+	return 1 + Config.REBIRTH_SCALE * rebirths
+end
+
+function Economy.boatPrice(tier: number, rebirths: number): number
+	return Config.BOATS[tier].price * Economy.scale(rebirths)
+end
+
+function Economy.upgradePrice(key: string, level: number, rebirths: number): number
 	local u = Config.UPGRADES[key]
-	return math.floor(u.base * u.growth ^ level / 5 + 0.5) * 5
+	return math.floor(u.base * u.growth ^ level / 5 + 0.5) * 5 * Economy.scale(rebirths)
 end
 
 function Economy.rebirthPrice(rebirths: number): number
-	return math.floor(Config.REBIRTH_BASE * Config.REBIRTH_GROWTH ^ rebirths)
+	return Config.REBIRTH_BASE * Economy.scale(rebirths) * (1 + 0.5 * rebirths)
+end
+
+function Economy.petId(egg: number, rarity: number): string
+	return `e{egg}_r{rarity}`
+end
+
+function Economy.parsePet(id: string): (number?, number?)
+	local e, r = string.match(id, "^e(%d+)_r(%d+)$")
+	local egg, rarity = tonumber(e), tonumber(r)
+	if egg and rarity and Config.EGGS[egg] and Config.RARITIES[rarity] then
+		return egg, rarity
+	end
+	return nil, nil
+end
+
+function Economy.petRate(id: string): number
+	local egg, rarity = Economy.parsePet(id)
+	return if egg and rarity then Config.EGGS[egg].mult * Config.PET_RATES[rarity] else 0
+end
+
+function Economy.petSell(id: string): number
+	local egg = Economy.parsePet(id)
+	return if egg then math.floor(Config.EGGS[egg].price * Config.PET_SELL) else 0
+end
+
+function Economy.penSlots(level: number): number
+	return Config.PEN_SLOTS + level
+end
+
+function Economy.total(t: { [string]: number }): number
+	local n = 0
+	for _, amount in t do n += amount end
+	return n
+end
+
+-- Coiny za sekundu ze vsech mazlicku v ohrade.
+function Economy.income(placed: { [string]: number }, rebirths: number): number
+	local sum = 0
+	for id, amount in placed do sum += Economy.petRate(id) * amount end
+	return math.floor(sum * (1 + Config.REBIRTH_COINS * rebirths))
+end
+
+-- Nejlepsi mazlicci, kteri se vejdou do ohrady.
+function Economy.best(pets: { [string]: number }, slots: number): { [string]: number }
+	local order, out = {}, {}
+	for id, amount in pets do
+		if amount > 0 and Economy.petRate(id) > 0 then table.insert(order, id) end
+	end
+	table.sort(order, function(a, b)
+		local x, y = Economy.petRate(a), Economy.petRate(b)
+		return if x == y then a < b else x > y
+	end)
+	for _, id in order do
+		local n = math.min(pets[id], slots)
+		if n > 0 then
+			out[id] = n
+			slots -= n
+		end
+	end
+	return out
 end
 
 function Economy.capacity(boat: number, level: number): number

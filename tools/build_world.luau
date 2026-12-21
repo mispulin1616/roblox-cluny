@@ -12,7 +12,7 @@ for n, c in { State = "RemoteEvent", Spawns = "RemoteEvent", Notice = "RemoteEve
 remotes.Parent = RS
 local inputs = Instance.new("Folder") inputs.Name = "Inputs"
 local context = Instance.new("InputContext") context.Name = "Play" context.Parent = inputs
-for n, keys in { Boat = { "F", "ButtonY" }, Book = { "B", "DPadUp" }, Home = { "H", "DPadDown" }, Close = { "Q", "ButtonB" }, Stick = { "Thumbstick1" } } do
+for n, keys in { Boat = { "F", "ButtonY" }, Book = { "B", "DPadUp" }, Home = { "H", "DPadDown" }, Pets = { "P", "DPadLeft" }, Close = { "Q", "ButtonB" }, Stick = { "Thumbstick1" } } do
 	local a = Instance.new("InputAction") a.Name = n
 	a.Type = if n == "Stick" then Enum.InputActionType.Direction2D else Enum.InputActionType.Bool
 	for _, k in keys do local b = Instance.new("InputBinding") b.Name = k b.KeyCode = Enum.KeyCode[k] b.Parent = a end
@@ -24,16 +24,16 @@ local T = workspace.Terrain
 T:Clear()
 T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize, T.WaterWaveSpeed = C(25, 145, 185), 0.35, 0.15, 0.12, 9
 T:SetMaterialColor(M.Sand, C(240, 215, 155)) T:SetMaterialColor(M.Grass, C(105, 185, 85))
-for x = -1600, 1200, 400 do
-	for z = -1600, 1200, 400 do
+for x = -1800, 1400, 400 do
+	for z = -1800, 1400, 400 do
 		T:FillBlock(CFrame.new(x + 200, -18, z + 200), V(400, 4, 400), M.Sand)
 		T:FillBlock(CFrame.new(x + 200, -8, z + 200), V(400, 16, 400), M.Water)
 	end
 	task.wait()
 end
-T:FillCylinder(CFrame.new(0, -8, 0), 20, 94, M.Sand)
-T:FillCylinder(CFrame.new(0, -4, 0), 16, 86, M.Sand)
-T:FillCylinder(CFrame.new(0, 2, 0), 8, 70, M.Grass)
+T:FillCylinder(CFrame.new(0, -8, 0), 20, 194, M.Sand)
+T:FillCylinder(CFrame.new(0, -4, 0), 16, 186, M.Sand)
+T:FillCylinder(CFrame.new(0, 2, 0), 8, 170, M.Grass)
 
 local function part(parent, size, cf, color, mat, shape, collide)
 	local p = Instance.new("Part")
@@ -64,14 +64,14 @@ spawnPad.Name, spawnPad.Size, spawnPad.CFrame, spawnPad.Anchored = "Spawn", V(14
 spawnPad.Color, spawnPad.Material, spawnPad.Neutral, spawnPad.Duration = C(255, 235, 160), M.SmoothPlastic, true, 0
 spawnPad.Parent = island
 local dock = Instance.new("Model") dock.Name = "Dock"
-local ramp = part(dock, V(14, 1, 34), CFrame.new(0, 4.35, 98) * CFrame.Angles(math.rad(5.2), 0, 0), C(185, 130, 80), M.WoodPlanks, nil, true) ramp.Name = "Ramp"
-part(dock, V(14, 1, 152), CFrame.new(0, 2.8, 170), C(175, 120, 72), M.WoodPlanks, nil, true)
-for z = 100, 240, 20 do for _, s in { -1, 1 } do
+local ramp = part(dock, V(14, 1, 34), CFrame.new(0, 4.35, 198) * CFrame.Angles(math.rad(5.2), 0, 0), C(185, 130, 80), M.WoodPlanks, nil, true) ramp.Name = "Ramp"
+part(dock, V(14, 1, 152), CFrame.new(0, 2.8, 270), C(175, 120, 72), M.WoodPlanks, nil, true)
+for z = 200, 340, 20 do for _, s in { -1, 1 } do
 	part(dock, V(18, 1.6, 1.6), CFrame.new(s * 7.4, -4, z) * UP, C(110, 75, 48), M.Wood, CYL)
-	if z % 40 == 20 then part(dock, V(1.8, 1.8, 1.8), CFrame.new(s * 7.4, 6.2, z), C(255, 225, 130), M.Neon, BALL) end
+	if z % 40 == 0 then part(dock, V(1.8, 1.8, 1.8), CFrame.new(s * 7.4, 6.2, z), C(255, 225, 130), M.Neon, BALL) end
 end end
 -- schudky z vody
-for _, s in { -1, 1 } do for i = 0, 3 do part(dock, V(3, 0.8, 8), CFrame.new(s * (8 + i * 2.2), 2.4 - i * 1.1, 120), C(150, 100, 62), M.WoodPlanks, nil, true) end end
+for _, s in { -1, 1 } do for i = 0, 3 do part(dock, V(3, 0.8, 8), CFrame.new(s * (8 + i * 2.2), 2.4 - i * 1.1, 220), C(150, 100, 62), M.WoodPlanks, nil, true) end end
 local ring = part(dock, V(0.3, 26, 26), CFrame.new(Config.DOCK.X, 3.4, Config.DOCK.Z) * UP, C(255, 215, 70), M.Neon, CYL) ring.Transparency = 0.5 ring.Size = V(0.3, 12, 12)
 dock.Parent = island
 
@@ -81,9 +81,9 @@ local function sign(parent, at, label, color)
 	t.TextStrokeTransparency, t.TextStrokeColor3 = 0, C(22, 45, 80) t.Parent = g g.Parent = parent
 end
 sign(ring, ring, "Drop off creatures here", C(255, 230, 120))
-for i, s in { { "boats", "Boats", C(45, 140, 230) }, { "upgrades", "Upgrades", C(60, 190, 95) }, { "rebirth", "Rebirth", C(255, 185, 50) }, { "book", "Discovery Book", C(150, 90, 220) } } do
-	local angle = math.rad(({ 205, 155, 245, 115 })[i])
-	local x, z = math.sin(angle) * 40, math.cos(angle) * 40 + 12
+for i, s in { { "boats", "Boats", C(45, 140, 230) }, { "upgrades", "Upgrades", C(60, 190, 95) }, { "eggs", "Eggs", C(255, 120, 170) }, { "rebirth", "Rebirth", C(255, 185, 50) }, { "book", "Discovery Book", C(150, 90, 220) } } do
+	local angle = math.rad(({ 218, 142, 180, 256, 104 })[i])
+	local x, z = math.sin(angle) * 42, math.cos(angle) * 42 + 12
 	local y = ground(x, z)
 	local cf = CFrame.lookAt(V(x, y, z), V(0, y, 20))
 	local m = Instance.new("Model") m.Name = "Stand_" .. s[1]
@@ -97,10 +97,40 @@ for i, s in { { "boats", "Boats", C(45, 140, 230) }, { "upgrades", "Upgrades", C
 	p:SetAttribute("Panel", s[1]) p.Parent = counter
 	m.Parent = island
 end
-for i = 1, 14 do
-	local a = i / 14 * 6.283
-	if math.cos(a) < 0.9 then palm(island, V(math.sin(a) * 76, ground(math.sin(a) * 76, math.cos(a) * 76) - 0.5, math.cos(a) * 76)) end
+for i = 1, 20 do
+	local a = i / 20 * 6.283
+	if math.cos(a) < 0.9 then palm(island, V(math.sin(a) * 177, ground(math.sin(a) * 177, math.cos(a) * 177) - 0.5, math.cos(a) * 177)) end
 end
+
+-- sest ohrad kolem namesti, brankou dovnitr
+local pens = Instance.new("Folder") pens.Name = "Pens"
+for i, degrees in { 145, 215, 100, 260, 55, 305 } do
+	local a = math.rad(degrees)
+	local x, z = math.sin(a) * 118, math.cos(a) * 118
+	local y = ground(x, z)
+	local cf = CFrame.lookAt(V(x, y, z), V(0, y, 0))
+	local color = ({ C(255, 170, 170), C(170, 215, 255), C(185, 235, 170), C(255, 220, 150), C(215, 185, 255), C(255, 195, 230) })[i]
+	local m = Instance.new("Model") m.Name = "Pen" .. i
+	local floor = part(m, V(46, 0.6, 40), cf * CFrame.new(0, 0.1, 0), color:Lerp(C(120, 190, 100), 0.45), M.SmoothPlastic, nil, true) floor.Name = "Floor"
+	m.PrimaryPart = floor
+	local white = C(255, 250, 240)
+	local function rail(size, at) for _, h in { 1.6, 3.2 } do part(m, size, cf * CFrame.new(at + V(0, h, 0)), white, M.SmoothPlastic, nil, true) end end
+	rail(V(46, 0.6, 0.5), V(0, 0, 20)) rail(V(0.5, 0.6, 40), V(-23, 0, 0)) rail(V(0.5, 0.6, 40), V(23, 0, 0))
+	rail(V(16, 0.6, 0.5), V(-15, 0, -20)) rail(V(16, 0.6, 0.5), V(15, 0, -20))
+	for _, p in { { -23, 20 }, { 0, 20 }, { 23, 20 }, { -23, 0 }, { 23, 0 }, { -23, -20 }, { 23, -20 } } do part(m, V(1.2, 4.6, 1.2), cf * CFrame.new(p[1], 2.3, p[2]), color, M.SmoothPlastic, nil, true) end
+	for _, s in { -7, 7 } do part(m, V(1.4, 12, 1.4), cf * CFrame.new(s, 6, -20), color, M.SmoothPlastic, nil, true) end
+	local board = part(m, V(18, 4.4, 0.8), cf * CFrame.new(0, 13, -20), color, M.SmoothPlastic) board.Name = "Board"
+	local g = Instance.new("SurfaceGui") g.Face, g.CanvasSize, g.LightInfluence = Enum.NormalId.Front, Vector2.new(720, 176), 0
+	local t = Instance.new("TextLabel") t.Name, t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.Text, t.TextColor3 = "SignText", UDim2.fromScale(1, 1), 1, true, Enum.Font.BuilderSansExtraBold, "Free Pen", C(22, 45, 80)
+	t.Parent = g g.Parent = board
+	local post = part(m, V(2.4, 3.4, 2.4), cf * CFrame.new(10, 1.7, -23), white, M.SmoothPlastic, nil, true)
+	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.MaxActivationDistance, p.RequiresLineOfSight = "Open", "My Pets", 11, false
+	p.KeyboardKeyCode, p.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+	p:SetAttribute("Panel", "pets") p.Parent = post
+	m:SetAttribute("Owner", 0) m:SetAttribute("Pets", "{}")
+	m.Parent = pens
+end
+pens.Parent = island
 
 local scenery = Instance.new("Folder") scenery.Name = "Scenery" scenery.Parent = workspace
 local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt }

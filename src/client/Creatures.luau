@@ -9,6 +9,7 @@ local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
 
 type Item = { key: number, id: string, position: Vector3, zone: number, rarity: number, model: Model?, beam: Part?, base: CFrame }
+local Looks = require(script.Parent:WaitForChild("Looks"))
 local Creatures = {}
 local items: { [number]: Item } = {}
 local netLevel = 0
@@ -16,50 +17,13 @@ local folder = Instance.new("Folder")
 folder.Name = "MyCreatures"
 folder.Parent = workspace
 
-local function part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType, material: Enum.Material?): Part
-	local p = Instance.new("Part")
-	p.Shape, p.Size, p.CFrame, p.Color = shape, size, cf, color
-	p.Material = material or Enum.Material.SmoothPlastic
-	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
-	p.Parent = parent
-	return p
-end
-
--- Docasna podoba, dokud nejsou schvalene hotove modely.
-local function placeholder(zone: number, rarity: number): Model
-	local model = Instance.new("Model")
-	local color = Config.ZONES[zone].color
-	local ball, dark = Enum.PartType.Ball, Color3.fromRGB(25, 30, 45)
-	local scale = 1 + rarity * 0.12
-	local body = part(model, Vector3.one * 3.6 * scale, CFrame.new(0, 1, 0), color, ball)
-	for _, side in { -1, 1 } do
-		part(model, Vector3.one * 0.9, CFrame.new(side * 0.8 * scale, 1.7 * scale, -1.45 * scale), Color3.new(1, 1, 1), ball)
-		part(model, Vector3.one * 0.55, CFrame.new(side * 0.8 * scale, 1.75 * scale, -1.8 * scale), dark, ball)
-		part(model, Vector3.one * 1.3 * scale, CFrame.new(side * 1.8 * scale, 1, 0.3), color:Lerp(Color3.new(1, 1, 1), 0.35), ball)
-	end
-	model.PrimaryPart = body
-	return model
-end
-
 local function build(item: Item)
 	local r = Config.RARITIES[item.rarity]
-	local library = ReplicatedStorage:FindFirstChild("CreatureModels")
-	local template = library and library:FindFirstChild(item.id)
-	local model: Model
-	if template and template:IsA("Model") then
-		model = template:Clone()
-		for _, d in model:GetDescendants() do
-			if d:IsA("BasePart") then
-				d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery, d.CastShadow = true, false, false, false, false
-			end
-		end
-	else
-		model = placeholder(item.zone, item.rarity)
-	end
+	local model = Looks.make(item.id, item.zone, item.rarity)
 	model.Name = item.id
 	model:PivotTo(item.base)
 
-	local anchor = part(model, Vector3.new(0.25, 7 + item.rarity * 0.6, 7 + item.rarity * 0.6), CFrame.new(item.position.X, Config.WATER_Y + 0.35, item.position.Z) * CFrame.Angles(0, 0, math.pi / 2), r.color, Enum.PartType.Cylinder, Enum.Material.Neon)
+	local anchor = Looks.part(model, Vector3.new(0.25, 7 + item.rarity * 0.6, 7 + item.rarity * 0.6), CFrame.new(item.position.X, Config.WATER_Y + 0.35, item.position.Z) * CFrame.Angles(0, 0, math.pi / 2), r.color, Enum.PartType.Cylinder, Enum.Material.Neon)
 	anchor.Name, anchor.Transparency = "Ring", 0.35
 
 	local gui = Instance.new("BillboardGui")
@@ -145,7 +109,7 @@ function Creatures.start()
 					end
 					local wantBeam = item.rarity >= 4 and distance < Config.BEAM_DISTANCE
 					if wantBeam and not item.beam then
-						local beam = part(folder, Vector3.new(160, 3, 3), CFrame.new(item.position + Vector3.new(0, 82, 0)) * CFrame.Angles(0, 0, math.pi / 2), Config.RARITIES[item.rarity].color, Enum.PartType.Cylinder, Enum.Material.Neon)
+						local beam = Looks.part(folder, Vector3.new(160, 3, 3), CFrame.new(item.position + Vector3.new(0, 82, 0)) * CFrame.Angles(0, 0, math.pi / 2), Config.RARITIES[item.rarity].color, Enum.PartType.Cylinder, Enum.Material.Neon)
 						beam.Transparency = 0.6
 						item.beam = beam
 					elseif not wantBeam and item.beam then

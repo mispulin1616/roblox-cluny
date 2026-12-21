@@ -13,7 +13,7 @@ for zone, z in Config.ZONES do
 		local radius = random:NextNumber(z.inner + 45, z.outer - 45)
 		local x, y = math.cos(angle) * radius, math.sin(angle) * radius
 		local size = random:NextNumber(14, 24)
-		if math.abs(x) > 90 or y < 0 or y > 420 then -- pred molem musi byt volno
+		if math.abs(x) > 90 or y < 0 or y > 530 then -- pred molem musi byt volno
 			table.insert(rocks, { zone = zone, position = Vector3.new(x, 0, y), radius = size })
 		end
 	end
@@ -21,7 +21,7 @@ end
 MapData.rocks = rocks
 
 function MapData.isFree(x: number, zPos: number): boolean
-	if math.abs(x) < 60 and zPos > 0 and zPos < 270 then
+	if math.abs(x) < 60 and zPos > 0 and zPos < 375 then
 		return false -- molo a kotviste
 	end
 	for _, rock in rocks do

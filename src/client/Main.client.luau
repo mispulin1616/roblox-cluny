@@ -10,6 +10,7 @@ local Economy = require(Shared:WaitForChild("Economy"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
+local Pets = require(script.Parent:WaitForChild("Pets"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -44,6 +45,9 @@ local function call(name: string, argument: any)
 			end
 			return
 		end
+	elseif ok and name == "hatch" then
+		task.spawn(Hud.hatch, message)
+		return
 	elseif ok and (name == "buyBoat" or name == "rebirth") then
 		Hud.close()
 	end
@@ -72,8 +76,13 @@ end)
 SpawnEvent.OnClientEvent:Connect(Creatures.update)
 NoticeEvent.OnClientEvent:Connect(function(kind, data)
 	if kind == "deposit" then
-		local extra = if #data.news > 0 then `\nNew kinds: {#data.news} (triple coins)` else ""
-		Hud.toast(`+{Economy.short(data.coins)} coins for {data.count} {if data.count == 1 then "creature" else "creatures"}{extra}`, Color3.fromRGB(255, 220, 90))
+		local extra = if #data.news > 0 then `\nNew kinds: {#data.news} (triple pearls)` else ""
+		Hud.toast(`+{Economy.short(data.pearls)} pearls for {data.count} {if data.count == 1 then "creature" else "creatures"}{extra}`, Color3.fromRGB(255, 220, 90))
+	elseif kind == "coins" then
+		if state then
+			state.coins = data
+			Hud.setCoins(data)
+		end
 	elseif kind == "nosave" then
 		Hud.toast("Your progress is not being saved. Try rejoining the game.", Color3.fromRGB(255, 180, 120))
 	end
@@ -95,10 +104,12 @@ inputs.Book.Pressed:Connect(function()
 	if Hud.isOpen() then return end -- D-pad v okne slouzi k listovani
 	Hud.open("book")
 end)
+inputs.Pets.Pressed:Connect(function() if not Hud.isOpen() then Hud.open("pets") end end)
 inputs.Close.Pressed:Connect(function() if Hud.isOpen() then Hud.close() end end)
 
 Hud.start()
 Creatures.start()
+Pets.start()
 Drive.start(inputs.Stick)
 
 -- Zluta stuzka ukazuje cestu k molu, kdyz je kosik plny.
@@ -119,12 +130,19 @@ local function goal(): string
 		return "🧺 Basket full! Follow the yellow ribbon to the dock."
 	elseif state.caught == 0 then
 		return if Drive.seat() then "Sail to a creature and hold Catch." else "Press the 🚤 button to get in your boat."
-	elseif state.coins == 0 and state.rebirths == 0 and next(state.book) == nil then
+	elseif next(state.book) == nil then
 		return "Great! Catch more or take them to the dock."
+	end
+	if next(state.pets) == nil then
+		local price = Config.EGGS[1].price
+		if state.pearls >= price then return "🥚 Buy your first egg at the Eggs stand!" end
+		return `Collect pearls for an egg   🦪 {state.pearls} / {price}`
+	elseif next(state.placed) == nil then
+		return "🐾 Put a pet in your pen to make coins!"
 	end
 	local nextBoat = Config.BOATS[state.boat + 1]
 	local name = if nextBoat then nextBoat.name else "Rebirth"
-	local price = if nextBoat then nextBoat.price else Economy.rebirthPrice(state.rebirths)
+	local price = if nextBoat then Economy.boatPrice(state.boat + 1, state.rebirths) else Economy.rebirthPrice(state.rebirths)
 	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.` end
 	return `Next goal: {name}   💰 {Economy.short(state.coins)} / {Economy.short(price)}`
 end

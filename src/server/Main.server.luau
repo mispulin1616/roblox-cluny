@@ -8,6 +8,7 @@ local Economy = require(Shared.Economy)
 local Data = require(script.Parent.Data)
 local Spawns = require(script.Parent.Spawns)
 local Boats = require(script.Parent.Boats)
+local Pens = require(script.Parent.Pens)
 
 local remotes = ReplicatedStorage.Remotes
 local StateEvent: RemoteEvent = remotes.State
@@ -15,6 +16,7 @@ local SpawnEvent: RemoteEvent = remotes.Spawns
 local NoticeEvent: RemoteEvent = remotes.Notice
 local Action: RemoteFunction = remotes.Action
 
+local random = Random.new()
 local lastCall: { [Player]: { [string]: number } } = {}
 local ready: { [Player]: boolean } = {}
 local saved: { [Player]: boolean } = {}
@@ -38,12 +40,13 @@ local function push(player: Player)
 	local p = Data.get(player)
 	if not p then return end
 	StateEvent:FireClient(player, {
-		coins = p.coins, boat = p.boat, up = p.up, basket = p.basket, book = p.book,
+		coins = p.coins, pearls = p.pearls, pets = p.pets, placed = p.placed, boat = p.boat, up = p.up, basket = p.basket, book = p.book,
 		rebirths = p.rebirths, caught = p.caught, saving = saved[player] == true,
 	})
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
 		(stats:FindFirstChild("Coins") :: NumberValue).Value = p.coins;
+		(stats:FindFirstChild("Pearls") :: NumberValue).Value = p.pearls;
 		(stats:FindFirstChild("Discoveries") :: NumberValue).Value = count(p.book)
 	end
 end
@@ -64,9 +67,9 @@ local function deposit(player: Player, p: Data.Profile)
 	end
 	local amount = #p.basket
 	p.basket = {}
-	p.coins += total
+	p.pearls += total
 	push(player)
-	NoticeEvent:FireClient(player, "deposit", { coins = total, count = amount, news = news })
+	NoticeEvent:FireClient(player, "deposit", { pearls = total, count = amount, news = news })
 end
 
 local handlers: { [string]: (Player, Data.Profile, any) -> (boolean, string?) } = {}
@@ -91,6 +94,7 @@ function handlers.catch(player, p, key)
 	Spawns.take(player, key)
 	table.insert(p.basket, creature.id)
 	p.caught += 1
+	p.pearls += math.max(1, math.floor(Economy.value(zone, rarity, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
 	push(player)
 	return true, creature.id
 end
@@ -103,8 +107,9 @@ end
 function handlers.buyBoat(player, p, tier)
 	if tier ~= p.boat + 1 or not Config.BOATS[tier] then return false, "You can't buy this boat yet." end
 	if not nearShop(player) then return false, "The shop is on the island." end
-	if p.coins < Config.BOATS[tier].price then return false, "You don't have enough coins yet." end
-	p.coins -= Config.BOATS[tier].price
+	local price = Economy.boatPrice(tier, p.rebirths)
+	if p.coins < price then return false, "You don't have enough coins yet." end
+	p.coins -= price
 	p.boat = tier
 	Boats.remove(player)
 	push(player)
@@ -116,7 +121,7 @@ function handlers.upgrade(player, p, key)
 	local level = p.up[key]
 	if level >= Config.MAX_LEVEL then return false, "This is already at max level." end
 	if not nearShop(player) then return false, "The shop is on the island." end
-	local price = Economy.upgradePrice(key, level)
+	local price = Economy.upgradePrice(key, level, p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
 	p.coins -= price
 	p.up[key] = level + 1
@@ -131,12 +136,68 @@ function handlers.rebirth(player, p, expected)
 	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
 	local price = Economy.rebirthPrice(p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
-	p.coins, p.boat, p.basket = 0, 1, {}
-	p.up = { motor = 0, basket = 0, luck = 0, net = 0 }
+	p.coins, p.pearls, p.boat, p.basket = 0, 0, 1, {}
+	p.up = { motor = 0, basket = 0, luck = 0, net = 0, pen = p.up.pen } -- mazlicci i velikost ohrady zustavaji
 	p.rebirths += 1
 	Boats.remove(player)
 	push(player)
-	return true, "Rebirth! You now earn coins faster."
+	return true, "Rebirth! You now earn faster."
+end
+
+local function havePet(p: Data.Profile, id: any): boolean
+	return type(id) == "string" and Economy.parsePet(id) ~= nil and (p.pets[id] or 0) > 0
+end
+
+function handlers.hatch(player, p, egg)
+	local info = if type(egg) == "number" then Config.EGGS[egg] else nil
+	if not info then return false, nil end
+	if not nearShop(player) then return false, "Eggs are on the island." end
+	if p.pearls < info.price then return false, "You don't have enough pearls yet." end
+	p.pearls -= info.price
+	local id = Economy.petId(egg, Economy.roll(Economy.luck(p.up.luck, p.rebirths), random))
+	p.pets[id] = (p.pets[id] or 0) + 1
+	if Economy.total(p.placed) < Economy.penSlots(p.up.pen) then
+		p.placed[id] = (p.placed[id] or 0) + 1
+		Pens.show(player, p.placed)
+	end
+	push(player)
+	return true, id
+end
+
+function handlers.place(player, p, id)
+	if not havePet(p, id) or (p.placed[id] or 0) >= p.pets[id] then return false, nil end
+	if Economy.total(p.placed) >= Economy.penSlots(p.up.pen) then return false, "Your pen is full." end
+	p.placed[id] = (p.placed[id] or 0) + 1
+	Pens.show(player, p.placed)
+	push(player)
+	return true, nil
+end
+
+function handlers.take(player, p, id)
+	if not havePet(p, id) or (p.placed[id] or 0) < 1 then return false, nil end
+	local left = p.placed[id] - 1
+	p.placed[id] = if left > 0 then left else nil
+	Pens.show(player, p.placed)
+	push(player)
+	return true, nil
+end
+
+function handlers.best(player, p)
+	p.placed = Economy.best(p.pets, Economy.penSlots(p.up.pen))
+	Pens.show(player, p.placed)
+	push(player)
+	return true, "Your best pets are in the pen!"
+end
+
+function handlers.sellPet(player, p, id)
+	if not havePet(p, id) then return false, nil end
+	if p.pets[id] <= (p.placed[id] or 0) then return false, "Take the pet out of your pen first." end
+	local left = p.pets[id] - 1
+	p.pets[id] = if left > 0 then left else nil
+	local price = Economy.petSell(id)
+	p.pearls += price
+	push(player)
+	return true, `+{price} pearls`
 end
 
 function handlers.boat(player, p)
@@ -159,7 +220,7 @@ function handlers.home(player)
 	return true, nil
 end
 
-local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1 }
+local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
 
 Action.OnServerInvoke = function(player: Player, name: any, argument: any): (boolean, string?)
 	local p = Data.get(player)
@@ -200,17 +261,23 @@ local function join(player: Player)
 	saved[player] = loaded
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
-	for _, name in { "Coins", "Discoveries" } do
+	for _, name in { "Coins", "Pearls", "Discoveries" } do
 		local v = Instance.new("NumberValue")
 		v.Name, v.Parent = name, stats
 	end
 	stats.Parent = player
 	Spawns.start(player, luckOf(p))
+	Pens.assign(player)
+	Pens.show(player, p.placed)
 	player:SetAttribute("Loaded", true)
 	if RunService:IsStudio() then
 		-- jen pro zkouseni ve Studiu: na serveru nastav hraci atribut TestCoins
 		player:GetAttributeChangedSignal("TestCoins"):Connect(function()
 			p.coins = player:GetAttribute("TestCoins") or p.coins
+			push(player)
+		end)
+		player:GetAttributeChangedSignal("TestPearls"):Connect(function()
+			p.pearls = player:GetAttribute("TestPearls") or p.pearls
 			push(player)
 		end)
 	end
@@ -221,6 +288,7 @@ for _, player in Players:GetPlayers() do task.spawn(join, player) end
 
 Players.PlayerRemoving:Connect(function(player)
 	Boats.leave(player)
+	Pens.leave(player)
 	Spawns.stop(player)
 	ready[player], saved[player] = nil, nil
 	Data.release(player)
@@ -251,11 +319,25 @@ task.spawn(function()
 	end
 end)
 
+local nextIncome = os.clock() + 1
 while true do
 	task.wait(0.5)
+	local payday = os.clock() >= nextIncome
+	if payday then nextIncome = math.max(nextIncome + 1, os.clock()) end
 	for _, player in Players:GetPlayers() do
 		local p = Data.get(player)
 		if not p or not ready[player] then continue end
+		if payday then
+			local income = Economy.income(p.placed, p.rebirths)
+			if income > 0 then
+				p.coins += income
+				-- jen cislo, aby se otevrene okno obchodu neprekreslovalo kazdou sekundu
+				NoticeEvent:FireClient(player, "coins", p.coins)
+				local stats = player:FindFirstChild("leaderstats")
+				local value = stats and stats:FindFirstChild("Coins")
+				if value then (value :: NumberValue).Value = p.coins end
+			end
+		end
 		local root = rootOf(player)
 		if root and #p.basket > 0 and (flat(root.Position) - flat(Config.DOCK)).Magnitude < Config.DEPOSIT_RANGE then
 			deposit(player, p)

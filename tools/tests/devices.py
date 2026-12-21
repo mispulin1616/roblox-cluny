@@ -5,7 +5,7 @@ C=lambda b: print(s.lua(b,"Client"))
 D='local v=game:GetService("StudioDeviceSimulatorService") '
 try:
     C(D+'local o={} for _,id in v:GetDeviceListAsync() do local i=v:GetDeviceInfoAsync(id) table.insert(o,i.Name) end return table.concat(o,", ")')
-    s.lua('game.Players:GetPlayers()[1]:SetAttribute("TestCoins",9000000)',"Server")
+    s.lua('game.Players:GetPlayers()[1]:SetAttribute("TestCoins",90000000)',"Server")
     C('local A=game.ReplicatedStorage.Remotes.Action local o={} for _,k in {"motor","basket","luck","net"} do for i=1,11 do task.wait(.15) local ok,m=A:InvokeServer("upgrade",k) if i>9 then table.insert(o,k.." "..tostring(ok).." "..tostring(m)) end end end return table.concat(o,"\\n")')
     k=lambda key: s.call("user_keyboard_input",datamodel_type="Client",actions=[{"action":"keyPress","key_code":key}])
     for tag in sys.argv[1:]:
