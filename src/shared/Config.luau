@@ -11,13 +11,20 @@ Config.RARITIES = {
 	{ name = "Mythic", weight = 0.2, luck = 2, value = 2500, respawn = 150, hold = 1.5, color = Color3.fromRGB(255, 70, 130) },
 }
 
+-- Domaci ostrov: vzdy teple odpoledne. mood = barvy svetla, vzduchu a vody.
+Config.HOME = { hour = 15.8, mood = { light = Color3.fromRGB(156, 162, 176), air = Color3.fromRGB(200, 225, 245), glow = Color3.fromRGB(106, 140, 170), haze = 1.2, fog = 0.28, water = Color3.fromRGB(25, 145, 185), clouds = Color3.fromRGB(255, 250, 244) } }
+
 -- Prstence more kolem ostrova. boat = nejnizsi clun, ktery tam doplave, hour = denni doba, boss = kdo tam honi, chase = jak rychle.
 -- Dalsi oblast = dalsi radek tady, jmena v NAMES, pripadne vajicko v EGGS. Mapa se podle toho postavi sama.
 Config.ZONES = {
-	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, hour = 15.2, boss = "Captain Pinch", chase = 30, color = Color3.fromRGB(90, 220, 220) },
-	{ name = "Coral Sea", inner = 610, outer = 970, boat = 2, mult = 4, slots = 26, hour = 16.9, boss = "Inkbeard", chase = 37, color = Color3.fromRGB(255, 130, 110) },
-	{ name = "Misty Waters", inner = 990, outer = 1330, boat = 3, mult = 14, slots = 32, hour = 18, boss = "Old Fogjaw", chase = 48, color = Color3.fromRGB(150, 130, 230) },
-	{ name = "Starry Ocean", inner = 1350, outer = 1650, boat = 4, mult = 45, slots = 36, hour = 21.5, boss = "Queen Stormcoil", chase = 60, color = Color3.fromRGB(255, 220, 110) },
+	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, hour = 15.2, boss = "Captain Pinch", chase = 30, color = Color3.fromRGB(90, 220, 220),
+		mood = { light = Color3.fromRGB(156, 162, 176), air = Color3.fromRGB(200, 225, 245), glow = Color3.fromRGB(106, 140, 170), haze = 1.2, fog = 0.28, water = Color3.fromRGB(25, 145, 185), clouds = Color3.fromRGB(255, 250, 244) } },
+	{ name = "Coral Sea", inner = 610, outer = 970, boat = 2, mult = 4, slots = 26, hour = 16.9, boss = "Inkbeard", chase = 37, color = Color3.fromRGB(255, 130, 110),
+		mood = { light = Color3.fromRGB(172, 150, 144), air = Color3.fromRGB(236, 222, 226), glow = Color3.fromRGB(240, 170, 150), haze = 1.2, fog = 0.3, water = Color3.fromRGB(36, 158, 170), clouds = Color3.fromRGB(255, 222, 200) } },
+	{ name = "Misty Waters", inner = 990, outer = 1330, boat = 3, mult = 14, slots = 32, hour = 17.5, boss = "Old Fogjaw", chase = 48, color = Color3.fromRGB(150, 130, 230),
+		mood = { light = Color3.fromRGB(160, 146, 190), air = Color3.fromRGB(196, 178, 232), glow = Color3.fromRGB(130, 110, 190), haze = 2.4, fog = 0.4, water = Color3.fromRGB(84, 104, 176), clouds = Color3.fromRGB(214, 196, 240) } },
+	{ name = "Starry Ocean", inner = 1350, outer = 1650, boat = 4, mult = 45, slots = 36, hour = 21.5, boss = "Queen Stormcoil", chase = 60, color = Color3.fromRGB(255, 220, 110),
+		mood = { light = Color3.fromRGB(168, 158, 224), air = Color3.fromRGB(92, 84, 170), glow = Color3.fromRGB(50, 40, 110), haze = 1.4, fog = 0.34, water = Color3.fromRGB(48, 58, 150), clouds = Color3.fromRGB(120, 110, 190) } },
 }
 
 -- Jmena, poradi = vzacnost 1 az 6. Model se hleda v ReplicatedStorage.CreatureModels podle id (z1_r1 ...).

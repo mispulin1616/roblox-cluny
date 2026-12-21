@@ -1,13 +1,12 @@
 --!strict
-local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Config = require(Shared:WaitForChild("Config"))
 local Economy = require(Shared:WaitForChild("Economy"))
+local Mood = require(Shared:WaitForChild("Mood"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
@@ -180,7 +179,6 @@ local function goal(): (string, string?)
 	return `Next goal: {name}\n{Economy.short(state.coins)} / {Economy.short(price)} coins`, "coin"
 end
 
-local HOME_HOUR = 15.8 -- na ostrove je vzdy teple odpoledne
 local lastZone = 0
 task.spawn(function()
 	while not player:GetAttribute("Loaded") do
@@ -202,7 +200,7 @@ task.spawn(function()
 			if zone ~= lastZone then
 				lastZone = zone
 				if zone > 0 then Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color) end
-				TweenService:Create(Lighting, TweenInfo.new(3), { ClockTime = if zone == 0 then HOME_HOUR else Config.ZONES[zone].hour }):Play()
+				Mood.apply(zone, 3)
 			end
 		end
 	end

@@ -219,6 +219,12 @@ local function resize()
 	local touch = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local base = math.clamp(math.min(v.X / 1050, v.Y / 640), if touch then 0.68 else 0.6, 1.5)
 	for _, scale in { cornerScale, sideScale, goalScale, toastScale, dangerScale, turboScale } do scale.Scale = base end
+	local chat = game:GetService("TextChatService"):FindFirstChildOfClass("ChatWindowConfiguration")
+	if chat then -- na dotyku by chat zakryl penize, proto je dole uprostred
+		chat.HorizontalAlignment = if touch then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+		chat.VerticalAlignment = if touch then Enum.VerticalAlignment.Bottom else Enum.VerticalAlignment.Top
+		chat.HeightScale, chat.WidthScale = if touch then 0.55 else 1, if touch then 0.8 else 1
+	end
 	if touch then
 		turbo.AnchorPoint, turbo.Position = Vector2.new(1, 0.5), UDim2.new(1, -16, 0.5, 14)
 		-- vlevo dole je packa a vpravo dole skok, proto vsechno nahore

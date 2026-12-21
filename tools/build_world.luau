@@ -24,9 +24,12 @@ inputs.Parent = RS
 local T = workspace.Terrain
 T:Clear()
 T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize, T.WaterWaveSpeed = C(25, 145, 185), 0.35, 0.15, 0.12, 9
-T:SetMaterialColor(M.Sand, C(240, 215, 155)) T:SetMaterialColor(M.Grass, C(105, 185, 85))
-for x = -1800, 1400, 400 do
-	for z = -1800, 1400, 400 do
+T:SetMaterialColor(M.Sand, C(240, 215, 155)) T:SetMaterialColor(M.Grass, C(134, 208, 92)) T:SetMaterialColor(M.Slate, C(142, 138, 168)) T:SetMaterialColor(M.Basalt, C(110, 100, 150)) T:SetMaterialColor(M.LeafyGrass, C(178, 226, 116))
+-- more je tak velke, jak daleko saha posledni oblast v Configu
+local LAST = #Config.ZONES
+local EDGE = math.ceil((Config.ZONES[LAST].outer + 150) / 200) * 200
+for x = -EDGE, EDGE - 400, 400 do
+	for z = -EDGE, EDGE - 400, 400 do
 		T:FillBlock(CFrame.new(x + 200, -18, z + 200), V(400, 4, 400), M.Sand)
 		T:FillBlock(CFrame.new(x + 200, -8, z + 200), V(400, 16, 400), M.Water)
 	end
@@ -55,8 +58,9 @@ local function palm(parent, at)
 	m.Parent = parent
 end
 
-local function ground(x, z)
-	local hit = workspace:Raycast(V(x, 80, z), V(0, -120, 0))
+local onlyTerrain = RaycastParams.new() onlyTerrain.FilterType, onlyTerrain.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { T }
+local function ground(x, z) -- jen teren, at se veci nestavi jedna na druhou
+	local hit = workspace:Raycast(V(x, 80, z), V(0, -120, 0), onlyTerrain)
 	return if hit then hit.Position.Y else 0
 end
 local island = Instance.new("Folder") island.Name = "Island" island.Parent = workspace
@@ -83,6 +87,11 @@ do
 			if near(x, z, 0, 8, math.sin(a) * 98, math.cos(a) * 98) < 5 then mat = M.Ground end
 		end
 		if V(x, 0, z - 12).Magnitude < 35 then mat = M.Cobblestone end
+		for _, degrees in PENS do -- svetlejsi trava v ohradach
+			local a = math.rad(degrees)
+			local dx, dz = x - math.sin(a) * 118, z - math.cos(a) * 118
+			if math.abs(dx * math.sin(a) + dz * math.cos(a)) < 20 and math.abs(dx * math.cos(a) - dz * math.sin(a)) < 23 then mat = M.LeafyGrass end
+		end
 		if mat then for j = 1, size.Y do if materials[i][j][k] == M.Grass or materials[i][j][k] == M.Sand then materials[i][j][k] = mat end end end
 	end end
 	T:WriteVoxels(region, 4, materials, amounts)
@@ -247,7 +256,36 @@ for i, s in stands do
 		board(m, V(12.6, 2.7, 0.6), cf * CFrame.new(0, 14.6, -4.2), s[2], nil)
 		emblem(m, s[4], cf * CFrame.new(0, 6.7, -3) * CFrame.Angles(0, math.pi, 0), 2.1)
 		lantern(m, cf * CFrame.new(-5.4, 9.4, -5.4), i % 2 == 0) lantern(m, cf * CFrame.new(5.4, 9.4, -5.4), false)
-		for k = -1, 1 do part(m, V(1.1, 1.5, 1.1), cf * CFrame.new(k * 3.4 + 0.6, 7.3, 3), ({ C(240, 92, 74), C(70, 180, 170), C(255, 201, 60) })[k + 2], M.SmoothPlastic) end
+		local RED, TEAL, GOLD, BRASS = C(240, 92, 74), C(70, 180, 170), C(255, 201, 60), C(214, 164, 72)
+		if s[1] == "boats" then -- kormidlo, vesla, kotva, zachranny kruh
+			local wheel = cf * CFrame.new(0, 9.4, 3.5)
+			for k = 0, 7 do local a = k * math.pi / 4 part(m, V(2, 0.5, 0.5), wheel * CFrame.new(math.cos(a) * 1.9, math.sin(a) * 1.9, 0) * CFrame.Angles(0, 0, a + math.pi / 2), WOOD, M.Wood) part(m, V(3.2, 0.35, 0.35), wheel * CFrame.Angles(0, 0, a) * CFrame.new(1.4, 0, 0), DARK, M.Wood) end
+			part(m, V(0.6, 1.2, 1.2), wheel * CFrame.Angles(0, math.pi / 2, 0), BRASS, M.Metal, CYL)
+			for _, k in { -5, -4 } do part(m, V(0.35, 7, 0.35), cf * CFrame.new(k, 4.6, 2.8) * CFrame.Angles(0.1, 0, 0.06), C(222, 170, 110), M.Wood) part(m, V(1.2, 2.2, 0.25), cf * CFrame.new(k - 0.2, 8.6, 3.1), RED, M.Wood) end
+			for k = 0, 7 do local a = k * math.pi / 4 part(m, V(1.2, 0.7, 0.7), cf * CFrame.new(4.6 + math.cos(a) * 1.2, 9 + math.sin(a) * 1.2, 3.4) * CFrame.Angles(0, 0, a + math.pi / 2), if k % 2 == 0 then RED else CREAM, M.SmoothPlastic) end
+			part(m, V(0.5, 4, 0.5), cf * CFrame.new(-9.5, 2.2, -4), INK, M.Metal) part(m, V(2.4, 0.4, 0.4), cf * CFrame.new(-9.5, 3.6, -4), INK, M.Metal)
+			for _, k in { -1, 1 } do part(m, V(2, 0.5, 0.5), cf * CFrame.new(-9.5 + k * 0.8, 0.7, -4) * CFrame.Angles(0, 0, k * 0.6), INK, M.Metal) end
+		elseif s[1] == "upgrades" then -- naradi na stene, bedna s naradim, plechovky barev
+			for k = -2, 2 do
+				local at = cf * CFrame.new(k * 1.9, 9, 3.5) * CFrame.Angles(0, 0, k * 0.1)
+				part(m, V(0.4, 2.6, 0.4), at, if k % 2 == 0 then DARK else RED, M.Wood) part(m, V(if k % 2 == 0 then 1.7 else 0.9, 0.8, 0.5), at * CFrame.new(0, 1.5, 0), C(150, 170, 184), M.Metal)
+			end
+			part(m, V(3, 1.3, 1.6), cf * CFrame.new(-4.6, 5, -3), RED, M.SmoothPlastic) part(m, V(1.6, 0.3, 0.3), cf * CFrame.new(-4.6, 6.1, -3), INK, M.Metal)
+			for k = 0, 2 do part(m, V(1.3, 1.2, 1.2), cf * CFrame.new(3.6 + k * 1.3, 5, -2.4 - (k % 2)) * UP, ({ TEAL, GOLD, CREAM })[k + 1], M.SmoothPlastic, CYL) end
+			emblem(m, "motor", cf * CFrame.new(-9.6, 3.2, -3) * CFrame.Angles(0, math.pi, 0.3), 2)
+		elseif s[1] == "rebirth" then -- musle, hvezdice a svitici krystaly
+			for k = 0, 4 do local h = 1.6 + (k % 3) * 0.8 part(m, V(0.8, h, 0.8), cf * CFrame.new(-5 + k * 0.8, 4.3 + h / 2, -3 + (k % 2)) * CFrame.Angles(0.1 * k, k, 0.15), if k % 2 == 0 then C(255, 214, 120) else C(255, 160, 190), M.Neon) end
+			for k = 0, 2 do oval(m, V(1.6, 1.2, 1.4), cf * CFrame.new(3.4 + k * 1.3, 4.8, -3.4 + (k % 2) * 1.2) * CFrame.Angles(0, k, 0.3), ({ C(255, 170, 180), CREAM, C(190, 150, 255) })[k + 1]) end
+			for k = 0, 11 do local a = k * math.pi / 6 part(m, V(if k % 2 == 0 then 2.4 else 1.4, 0.35, 0.3), cf * CFrame.new(math.cos(a) * 2.3, 9.4 + math.sin(a) * 2.3, 3.4) * CFrame.Angles(0, 0, a), GOLD, M.SmoothPlastic) end
+			part(m, V(0.4, 2.8, 2.8), cf * CFrame.new(0, 9.4, 3.4) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.SmoothPlastic, CYL)
+		else -- knihy, mapa a globus
+			for row = 0, 1 do for k = 0, 9 do local h = 1.3 + (k * 7 % 4) * 0.2 part(m, V(0.62, h, 1.2), cf * CFrame.new(-5 + k * 0.72 + row * 3, 6.7 + row * 2.4 + h / 2, 3.1), ({ RED, TEAL, GOLD, CREAM, C(112, 82, 178) })[(k + row) % 5 + 1], M.SmoothPlastic) end end
+			part(m, V(14, 0.35, 1.8), cf * CFrame.new(0, 8.9, 3.1), DARK, M.Wood)
+			part(m, V(2, 2, 2), cf * CFrame.new(-4.8, 5.9, -3), C(80, 170, 210), M.SmoothPlastic, BALL) oval(m, V(1.2, 0.9, 2.04), cf * CFrame.new(-4.8, 6.1, -3), C(128, 206, 104)) part(m, V(0.5, 1.4, 1.4), cf * CFrame.new(-4.8, 4.6, -3) * UP, BRASS, M.Metal, CYL)
+			part(m, V(3.2, 0.12, 2.2), cf * CFrame.new(4, 4.42, -3) * CFrame.Angles(0, 0.3, 0), CREAM, M.SmoothPlastic) part(m, V(0.9, 0.14, 0.25), cf * CFrame.new(4, 4.45, -3) * CFrame.Angles(0, 1, 0), RED, M.SmoothPlastic)
+		end
+		-- vlajecky pod plachtou
+		for k = 0, 6 do part(m, V(1.1, 1.1, 0.12), cf * CFrame.new(-6 + k * 2, 10.3 - math.sin(k / 6 * math.pi) * 0.7, 3.2) * CFrame.Angles(0, 0, math.pi / 4), if k % 2 == 0 then s[3] else CREAM, M.SmoothPlastic) end
 		if i < 3 then barrel(m, (cf * V(9.4, 0, -2)).X, (cf * V(9.4, 0, -2)).Z) else bush(m, (cf * V(9.6, 0, -2)).X, (cf * V(9.6, 0, -2)).Z, 3, C(255, 150, 170)) end
 	end
 	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.HoldDuration, p.MaxActivationDistance, p.RequiresLineOfSight = if s[1] == "eggs" then "Play" else "Open", ({ boats = "Boat Yard", upgrades = "Workshop", eggs = "Egg Machine", rebirth = "Rebirth", book = "Discovery Book" })[s[1]], 0, 13, false
@@ -400,7 +438,7 @@ for i, degrees in PENS do
 	local cf = CFrame.lookAt(V(x, y, z), V(0, y, 0))
 	local color = ({ C(255, 170, 170), C(170, 215, 255), C(185, 235, 170), C(255, 220, 150), C(215, 185, 255), C(255, 195, 230) })[i]
 	local m = Instance.new("Model") m.Name = "Pen" .. i
-	local floor = part(m, V(46, 0.6, 40), cf * CFrame.new(0, 0.1, 0), C(168, 214, 122):Lerp(color, 0.2), M.Grass, nil, true) floor.Name = "Floor"
+	local floor = part(m, V(46, 0.6, 40), cf * CFrame.new(0, 0.1, 0), C(168, 214, 122):Lerp(color, 0.2), M.Grass, nil, true) floor.Name, floor.Transparency, floor.CastShadow = "Floor", 1, false
 	m.PrimaryPart = floor
 	local white = C(226, 180, 124)
 	local function rail(size, at) for _, h in { 1.6, 3.2 } do part(m, size, cf * CFrame.new(at + V(0, h, 0)), white, M.Wood, nil, true) end end
@@ -419,49 +457,234 @@ for i, degrees in PENS do
 	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.MaxActivationDistance, p.RequiresLineOfSight = "Open", "My Pets", 11, false
 	p.KeyboardKeyCode, p.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
 	p:SetAttribute("Panel", "pets") p.Parent = post
+	-- seno, micek, miska, kvetiny u plotu a stopy k brance
+	part(m, V(4.4, 2.6, 2.6), cf * CFrame.new(-18.5, 1.6, 6), C(236, 196, 96), M.Sand, nil, true) part(m, V(3.4, 2.2, 2.4), cf * CFrame.new(-18.8, 4, 6.2) * CFrame.Angles(0, 0.3, 0), C(244, 208, 112), M.Sand)
+	for _, k in { -1.1, 1.1 } do part(m, V(0.3, 2.7, 2.7), cf * CFrame.new(-18.5 + k, 1.6, 6), color, M.SmoothPlastic) end
+	part(m, V(2.6, 2.6, 2.6), cf * CFrame.new(17, 1.7, -8), color, M.SmoothPlastic, BALL) part(m, V(2.68, 0.5, 2.68), cf * CFrame.new(17, 1.7, -8) * CFrame.Angles(0.4, 0, 0.3), CREAM, M.SmoothPlastic, CYL).Size = V(0.5, 2.68, 2.68)
+	part(m, V(0.8, 2.8, 2.8), cf * CFrame.new(-10, 0.8, 16) * UP, C(240, 92, 74), M.SmoothPlastic, CYL) part(m, V(0.82, 2.1, 2.1), cf * CFrame.new(-10, 0.9, 16) * UP, C(150, 98, 60), M.SmoothPlastic, CYL)
+	for k = 1, 9 do
+		local side = if k % 2 == 0 then 21.4 else -21.4
+		local at = cf * CFrame.new(if k > 6 then -2 + (k - 7) * 5 else side, 0, if k > 6 then 18.4 else -16 + k * 3.4)
+		part(m, V(0.25, 1.6, 0.25), at * CFrame.new(0, 0.8, 0), C(86, 170, 84), M.SmoothPlastic)
+		oval(m, V(1.5, 0.6, 1.5), at * CFrame.new(0, 1.6, 0), if k % 3 == 0 then CREAM else color) oval(m, V(0.6, 0.7, 0.6), at * CFrame.new(0, 1.7, 0), C(255, 201, 60))
+	end
+	for k = 0, 3 do part(m, V(0.35, 3.2, 2.6), cf * CFrame.new((k % 2) * 2.4 - 1.2, 0.35, -17 + k * 4) * UP, C(212, 204, 188), M.Slate, CYL) end
 	m:SetAttribute("Owner", 0) m:SetAttribute("Pets", "{}")
 	m.Parent = pens
 end
 pens.Parent = island
 
+-- ===== Molo a plaz =====
+do
+	local ROPE, RED = C(228, 204, 156), C(240, 92, 74)
+	for z = 220, 320, 20 do for _, k in { -1, 1 } do -- provazy mezi kuly
+		if not (z == 220) and not (k == -1 and z >= 240 and z < 260) then
+			for i = 0, 3 do
+				local t0, t1 = i / 4, (i + 1) / 4
+				local from, to = V(k * 7.4, 5 - math.sin(t0 * math.pi) * 1.3, z + t0 * 20), V(k * 7.4, 5 - math.sin(t1 * math.pi) * 1.3, z + t1 * 20)
+				part(dock, V(0.3, 0.3, (to - from).Magnitude + 0.1), CFrame.lookAt((from + to) / 2, to), ROPE, M.SmoothPlastic)
+			end
+		end
+	end end
+	for _, z in { 238, 280, 322 } do for _, k in { -1, 1 } do -- uvazovaci kolik a smotane lano
+		part(dock, V(1.4, 1.2, 1.2), CFrame.new(k * 6, 3.9, z) * UP, INK, M.Metal, CYL) part(dock, V(0.6, 0.6, 2.2), CFrame.new(k * 6, 4.5, z), INK, M.Metal)
+		for i = 0, 1 do part(dock, V(0.4, 2.4 - i * 0.7, 2.4 - i * 0.7), CFrame.new(k * 5.4, 3.5 + i * 0.4, z + 3.4) * UP, ROPE, M.SmoothPlastic, CYL) end
+	end end
+	-- konec mola: lavicka, rybarsky prut, kbelik, vlajka
+	part(dock, V(6, 0.5, 1.8), CFrame.new(0, 5, 341), WOOD, M.WoodPlanks, nil, true) for _, k in { -2.4, 2.4 } do part(dock, V(0.6, 1.6, 1.6), CFrame.new(k, 4, 341), DARK, M.Wood) end
+	part(dock, V(9, 0.25, 0.25), CFrame.new(4.6, 7, 345) * CFrame.Angles(0, -math.pi / 2, 0.7), C(222, 170, 110), M.Wood, CYL) part(dock, V(0.08, 6.6, 0.08), CFrame.new(4.6, 6.6, 348.4), CREAM, M.SmoothPlastic)
+	part(dock, V(0.8, 0.8, 0.8), CFrame.new(4.6, 3.2 - 2.8, 348.4), RED, M.SmoothPlastic, BALL)
+	part(dock, V(1.6, 1.8, 1.8), CFrame.new(5.2, 4.1, 339) * UP, C(70, 180, 170), M.SmoothPlastic, CYL) part(dock, V(1.62, 1.4, 1.4), CFrame.new(5.2, 4.2, 339) * UP, C(110, 200, 225), M.SmoothPlastic, CYL)
+	part(dock, V(0.5, 13, 0.5), CFrame.new(-6, 9, 344), DARK, M.Wood) for i = 0, 2 do part(dock, V(0.15, 2.8, 1.7), CFrame.new(-6, 14, 342.8 - i * 1.6) * CFrame.Angles(0, i * 0.15, 0), if i % 2 == 0 then RED else CREAM, M.SmoothPlastic) end
+	-- stojan s rybami a bedny s ulovkem
+	for _, k in { -1.8, 1.8 } do part(dock, V(0.4, 5, 0.4), CFrame.new(5.8, 5.8, 262 + k), DARK, M.Wood) end part(dock, V(0.4, 0.4, 4.6), CFrame.new(5.8, 8.2, 262), DARK, M.Wood)
+	for i = -1, 1 do oval(dock, V(0.5, 1.9, 0.9), CFrame.new(5.8, 6.9, 262 + i * 1.2), ({ C(110, 200, 225), C(255, 170, 120), C(190, 150, 255) })[i + 2]) end
+	crate(dock, 5.2, 300, 2.4, 0.2, 3.3) barrel(dock, -5.4, 322, 3.3)
+	for i = 0, 7 do local a = i * math.pi / 4 for _, z in { 240, 300 } do part(dock, V(0.7, 1.3, 0.7), CFrame.new(-8.6, 3 + math.sin(a) * 1.3, z + math.cos(a) * 1.3) * CFrame.Angles(-a, 0, 0), if i % 2 == 0 then RED else CREAM, M.SmoothPlastic) end end
+
+	local beach = Instance.new("Folder") beach.Name = "Beach"
+	local BRIGHT = { RED, C(70, 180, 170), C(255, 201, 60), C(255, 160, 190), C(112, 150, 230) }
+	local function shore(degrees, r) local x, z = spot(degrees, r) return x, ground(x, z), z end
+	for i, degrees in { 32, 68, 128, 188, 230, 272, 328 } do -- slunecniky s dekou
+		local x, y, z = shore(degrees, 179)
+		local cf = CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(degrees), 0)
+		local color = BRIGHT[i % 5 + 1]
+		part(beach, V(8, 0.4, 0.4), cf * CFrame.new(0, 4, 0) * CFrame.Angles(0.12, 0, 0) * UP, CREAM, M.SmoothPlastic, CYL)
+		for k = 0, 7 do part(beach, V(3.3, 0.25, 3.9), cf * CFrame.new(0, 7.9, 0.5) * CFrame.Angles(0.12, k * math.pi / 4, 0) * CFrame.new(0, -0.7, -2.1) * CFrame.Angles(-0.36, 0, 0), if k % 2 == 0 then color else CREAM, M.SmoothPlastic) end
+		for k = -1, 1 do part(beach, V(1.3, 0.15, 6.6), cf * CFrame.new(4 + k * 1.3, 0.2, 0.5), if k == 0 then CREAM else color, M.SmoothPlastic) end
+		oval(beach, V(3, 0.7, 1.2), cf * CFrame.new(4, 0.5, -2), CREAM)
+	end
+	for i = 1, 34 do -- musle, hvezdice, oblazky
+		local a = i * 137.5
+		local x, y, z = shore(a % 360, 176 + i * 7 % 9)
+		if math.abs(x) > 14 or z < 0 then
+			local cf = CFrame.new(x, y + 0.15, z) * CFrame.Angles(0, i, 0)
+			if i % 3 == 0 then for k = 0, 4 do oval(beach, V(1.5, 0.35, 0.6), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.new(0.6, 0, 0), C(255, 130, 96)) end
+			elseif i % 3 == 1 then oval(beach, V(1.6, 0.8, 1.3), cf, BRIGHT[i % 5 + 1]:Lerp(CREAM, 0.5)) oval(beach, V(0.7, 0.6, 0.7), cf * CFrame.new(0.7, 0, 0), CREAM)
+			else oval(beach, V(2.8, 1.7, 2.2), cf, C(176, 170, 160), M.Slate) oval(beach, V(1.5, 1, 1.3), cf * CFrame.new(1.7, 0, 0.6), C(200, 194, 184), M.Slate) end
+		end
+	end
+	do -- hrad z pisku
+		local x, y, z = shore(48, 178)
+		local cf, sand = CFrame.new(x, y, z) * CFrame.Angles(0, 0.8, 0), C(238, 208, 146)
+		part(beach, V(8, 1.4, 8), cf * CFrame.new(0, 0.5, 0), sand, M.Sand, nil, true)
+		for _, k in { -1, 1 } do for _, d in { -1, 1 } do part(beach, V(3.6, 2.2, 2.2), cf * CFrame.new(k * 3.2, 2, d * 3.2) * UP, sand, M.Sand, CYL) oval(beach, V(2, 2.4, 2), cf * CFrame.new(k * 3.2, 4, d * 3.2), C(226, 190, 126), M.Sand) end end
+		part(beach, V(4.6, 3.4, 3.4), cf * CFrame.new(0, 3, 0) * UP, sand, M.Sand, CYL) part(beach, V(0.2, 3, 0.2), cf * CFrame.new(0, 6.4, 0), DARK, M.Wood) part(beach, V(1.6, 1, 0.12), cf * CFrame.new(0.8, 7.3, 0), RED, M.SmoothPlastic)
+		part(beach, V(1.6, 1.6, 1.6), cf * CFrame.new(6.4, 0.9, 1) * UP, BRIGHT[2], M.SmoothPlastic, CYL) part(beach, V(0.3, 3, 0.3), cf * CFrame.new(6.4, 1.2, -2) * CFrame.Angles(0, 0, 1.2), RED, M.SmoothPlastic)
+	end
+	do -- vytazena lodka a naplavene drevo
+		local x, y, z = shore(208, 180)
+		local cf = CFrame.new(x, y + 0.9, z) * CFrame.Angles(0.05, 1.1, 0.16)
+		oval(beach, V(5, 3, 13), cf, C(240, 120, 90), M.WoodPlanks) part(beach, V(3.4, 0.4, 9), cf * CFrame.new(0, 1.2, 0), C(222, 170, 110), M.WoodPlanks) for _, k in { -2, 2 } do part(beach, V(3.8, 0.4, 1.2), cf * CFrame.new(0, 1.6, k), WOOD, M.Wood) end
+		for _, d in { 84, 160, 300 } do local bx, by, bz = shore(d, 181) part(beach, V(9, 1.2, 1.2), CFrame.new(bx, by + 0.4, bz) * CFrame.Angles(0, d, 0.04), C(196, 172, 140), M.Wood, CYL) part(beach, V(3, 0.6, 0.6), CFrame.new(bx, by + 1.2, bz) * CFrame.Angles(0.3, d + 0.8, 0.5), C(196, 172, 140), M.Wood, CYL) end
+		local bx, by, bz = shore(345, 180) part(beach, V(3, 3, 3), CFrame.new(bx, by + 1.4, bz), CREAM, M.SmoothPlastic, BALL) for k = 0, 1 do part(beach, V(0.8, 3.06, 3.06), CFrame.new(bx, by + 1.4, bz) * CFrame.Angles(0.3, k * math.pi / 2, 0.4), BRIGHT[k + 1], M.SmoothPlastic, CYL) end
+	end
+	beach.Parent = island
+end
+
+-- ===== Ostruvky: kazda oblast ma svuj raz a par opravdovych mist =====
 local scenery = Instance.new("Folder") scenery.Name = "Scenery" scenery.Parent = workspace
 local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt }
-for _, r in MapData.rocks do
-	T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone])
-	local top = r.position + V(0, r.radius - 6, 0)
-	local m = Instance.new("Model") m.Name = "Rock_" .. r.zone
-	if r.zone == 1 then
-		T:FillBall(r.position + V(0, 0, 0), r.radius * 0.85, M.Grass)
-		m.Parent = scenery palm(m, top + V(0, 0, 0))
-	elseif r.zone == 2 then
-		for i = 1, 6 do local h = rng:NextNumber(8, 18) part(m, V(h, 2.2, 2.2), CFrame.new(top) * CFrame.Angles(0, i * 1.05, 0) * CFrame.new(3, h / 2 - 3, 0) * CFrame.Angles(0, 0, -0.35) * UP, i % 2 == 0 and C(255, 110, 130) or C(255, 165, 80), M.SmoothPlastic, CYL) end
-	elseif r.zone == 3 then
-		for i = 1, 5 do local h = rng:NextNumber(9, 24) part(m, V(3, h, 3), CFrame.new(top) * CFrame.Angles(0, i * 1.26, 0) * CFrame.new(3, h / 2 - 4, 0) * CFrame.Angles(0.15, 0.6, -0.25), i % 2 == 0 and C(150, 110, 255) or C(110, 200, 255), M.Neon).Transparency = 0.15 end
-	else
-		part(m, V(6, 6, 6), CFrame.new(top + V(0, 14, 0)), C(255, 235, 130), M.Neon, BALL)
-		local halo = part(m, V(0.5, 16, 16), CFrame.new(top + V(0, 14, 0)) * CFrame.Angles(0.5, 0, 1.2), C(255, 190, 90), M.Neon, CYL) halo.Transparency = 0.6
-	end
-	if m.Parent == nil then m.Parent = scenery end
+local GOLD, BRASS, RED = C(255, 201, 60), C(214, 164, 72), C(240, 92, 74)
+local function on(r, x, z) -- bod na povrchu ostruvku
+	local px, pz = r.position.X + x * r.radius, r.position.Z + z * r.radius
+	return CFrame.new(px, ground(px, pz) - 0.5, pz)
 end
-for zone = 1, 3 do
+local function chest(m, cf)
+	part(m, V(5, 2.4, 3.2), cf * CFrame.new(0, 1.2, 0), WOOD, M.WoodPlanks, nil, true) part(m, V(5, 3.2, 3.2), cf * CFrame.new(0, 2.6, 1.2) * CFrame.Angles(-0.9, 0, 0), DARK, M.WoodPlanks)
+	oval(m, V(4.2, 1.8, 2.6), cf * CFrame.new(0, 2.5, 0), GOLD) for _, k in { -1.8, 1.8 } do part(m, V(0.5, 2.6, 3.4), cf * CFrame.new(k, 1.2, 0), BRASS, M.Metal) end
+	part(m, V(0.9, 1, 0.4), cf * CFrame.new(0, 1.8, -1.7), BRASS, M.Metal)
+end
+local function crystal(m, cf, h, color) oval(m, V(h * 0.26, h * 1.25, h * 0.26), cf * CFrame.new(0, h * 0.35, 0), color:Lerp(C(255, 255, 255), 0.35), M.SmoothPlastic) for k = 1, 2 do oval(m, V(h * 0.16, h * 0.7, h * 0.16), cf * CFrame.Angles(0, k * 2.6, 0) * CFrame.new(h * 0.18, h * 0.16, 0) * CFrame.Angles(0, 0, -0.4), color, M.Neon) end end
+local function shroom(m, cf, h, color) part(m, V(h, h * 0.22, h * 0.22), cf * CFrame.new(0, h / 2, 0) * UP, CREAM, M.SmoothPlastic, CYL) oval(m, V(h * 1.05, h * 0.6, h * 1.05), cf * CFrame.new(0, h, 0), color) for k = 0, 3 do part(m, V(h * 0.16, h * 0.16, h * 0.16), cf * CFrame.new(math.cos(k * 1.6) * h * 0.33, h * 1.2, math.sin(k * 1.6) * h * 0.33), CREAM, M.Neon, BALL) end end
+local function coral(m, cf, h, color) for k = 0, 4 do part(m, V(h * (0.6 + k % 3 * 0.2), h * 0.14, h * 0.14), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * 0.35, 0) * UP, color, M.SmoothPlastic, CYL) part(m, V(h * 0.22, h * 0.22, h * 0.22), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * (0.66 + k % 3 * 0.1), 0), color:Lerp(CREAM, 0.45), M.SmoothPlastic, BALL) end end
+local places = {
+	{ -- laguna: palmy, poklad, chatka na kulech, tabor
+		function(m, r) chest(m, on(r, 0.3, 0.15) * CFrame.Angles(0, 2, 0)) part(m, V(0.3, 5, 0.3), on(r, 0.05, 0.42) * CFrame.new(0, 2.4, 0), DARK, M.Wood) part(m, V(2.4, 1.6, 0.12), on(r, 0.05, 0.42) * CFrame.new(1.2, 4.2, 0), RED, M.SmoothPlastic) end,
+		function(m, r)
+			local cf = on(r, 0.28, 0.1) * CFrame.Angles(0, 1, 0)
+			part(m, V(8, 5, 7), cf * CFrame.new(0, 3, 0), C(222, 170, 110), M.WoodPlanks, nil, true) for _, k in { -1, 1 } do part(m, V(9.6, 0.6, 6), cf * CFrame.new(0, 7, k * 2.4) * CFrame.Angles(k * 0.6, 0, 0), C(224, 190, 110), M.Sand) end
+			part(m, V(2, 3.6, 0.3), cf * CFrame.new(0, 2.4, -3.6), DARK, M.Wood) part(m, V(1.5, 1.5, 0.3), cf * CFrame.new(2.6, 3.4, -3.6), LAMP, M.Neon)
+		end,
+		function(m, r)
+			local cf = on(r, 0.3, 0)
+			for _, k in { -1, 1 } do part(m, V(0.3, 6, 7), cf * CFrame.new(k * 1.6, 2.4, 0) * CFrame.Angles(0, 0, k * 0.6), RED:Lerp(CREAM, if k == 1 then 0.6 else 0), M.SmoothPlastic) end
+			local f = on(r, -0.05, 0.4) for k = 0, 2 do part(m, V(3, 0.6, 0.6), f * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, k * 1.05, 0.3), DARK, M.Wood, CYL) end part(m, V(1.2, 1.2, 1.2), f * CFrame.new(0, 1, 0), C(255, 150, 60), M.Neon, BALL)
+		end,
+	},
+	{ -- koraly: oblouk, vrak, obri musle s perlou
+		function(m, r) local cf = CFrame.new(r.position) for k = 0, 10 do local a = k / 10 * math.pi oval(m, V(6, 5, 6), cf * CFrame.new(math.cos(a) * r.radius * 0.75, 2 + math.sin(a) * r.radius * 1.15, 0), if k % 2 == 0 then C(255, 150, 130) else C(255, 190, 150), M.Limestone) end end,
+		function(m, r)
+			local cf = on(r, 0, 0) * CFrame.new(0, 2, 0) * CFrame.Angles(0.12, r.radius, 0.35)
+			part(m, V(9, 1, 20), cf, C(134, 94, 62), M.WoodPlanks) for k = -3, 3 do for _, q in { -1, 1 } do part(m, V(0.9, 6 - math.abs(k) * 0.6, 1), cf * CFrame.new(q * 4.6, 2.6, k * 2.9) * CFrame.Angles(0, 0, -q * 0.2), DARK, M.Wood) end end
+			for _, q in { -1, 1 } do part(m, V(0.5, 2, 15), cf * CFrame.new(q * 5, 2, 1), C(160, 116, 76), M.WoodPlanks) end
+			part(m, V(17, 1, 1), cf * CFrame.new(0, 8, 0) * UP, DARK, M.Wood, CYL) part(m, V(8, 0.6, 0.6), cf * CFrame.new(0, 13, 0), DARK, M.Wood) part(m, V(5, 5.4, 0.2), cf * CFrame.new(-1, 10, 0.3) * CFrame.Angles(0.1, 0, 0.1), C(236, 220, 186), M.SmoothPlastic)
+		end,
+		function(m, r)
+			local cf = on(r, 0, 0.1) * CFrame.Angles(0, r.radius, 0)
+			oval(m, V(12, 3, 10), cf * CFrame.new(0, 1, 0), C(255, 182, 180)) for k = -3, 3 do part(m, V(1.9, 9, 0.8), cf * CFrame.new(k * 1.6, 5, 3.6) * CFrame.Angles(0.35, 0, -k * 0.13), if k % 2 == 0 then C(255, 170, 172) else C(255, 214, 206), M.SmoothPlastic) end
+			part(m, V(4, 4, 4), cf * CFrame.new(0, 3.6, -0.6), C(255, 250, 240), M.SmoothPlastic, BALL)
+		end,
+	},
+	{ -- mlha: houby, stary kamenny oblouk s lucernami, opusteny majak
+		function(m, r) for k = 0, 4 do shroom(m, on(r, math.cos(k * 1.26) * 0.42, math.sin(k * 1.26) * 0.42) * CFrame.new(0, -0.5, 0), 5 + k * 1.6, ({ C(150, 110, 235), C(100, 190, 225), C(230, 130, 200) })[k % 3 + 1]) end end,
+		function(m, r)
+			local cf = on(r, 0, 0) * CFrame.new(0, -1, 0) * CFrame.Angles(0, r.radius, 0)
+			for _, k in { -1, 1 } do for q = 0, 3 do part(m, V(3.4, 3.2, 3.2), cf * CFrame.new(k * 6, 1.6 + q * 3.1, 0) * CFrame.Angles(0, q * 0.15, 0), C(142, 140, 160), M.Slate) end lantern(m, cf * CFrame.new(k * 4, 8, 0), false) end
+			for k = 0, 4 do local a = k / 4 * math.pi part(m, V(4.4, 3.2, 3.2), cf * CFrame.new(math.cos(a) * 6, 13 + math.sin(a) * 4.4, 0) * CFrame.Angles(0, 0, a + math.pi / 2), C(156, 154, 176), M.Slate) end
+		end,
+		function(m, r)
+			local cf = on(r, 0, 0) * CFrame.new(0, -1, 0)
+			for k = 0, 3 do part(m, V(6, 8 - k, 8 - k), cf * CFrame.new(k * 0.35, 3 + k * 6, 0) * CFrame.Angles(0, 0, -0.05) * UP, if k % 2 == 0 then C(190, 186, 204) else C(110, 96, 150), M.Slate, CYL) end
+			part(m, V(3, 4.4, 4.4), cf * CFrame.new(1.5, 26, 0) * UP, C(170, 235, 255), M.Neon, CYL) oval(m, V(7, 5, 7), cf * CFrame.new(1.6, 28.4, 0), C(74, 62, 112))
+		end,
+	},
+	{ -- hvezdny ocean: krystaly, hvezdarna, hvezdna brana
+		function(m, r) for k = 0, 5 do crystal(m, on(r, math.cos(k * 1.05) * 0.4, math.sin(k * 1.05) * 0.4) * CFrame.Angles(math.cos(k) * 0.3, k, math.sin(k) * 0.3), 9 + k % 3 * 5, ({ C(24, 112, 190), C(186, 44, 134), C(196, 104, 28) })[k % 3 + 1]) end end,
+		function(m, r)
+			local cf = on(r, 0, 0) * CFrame.new(0, -1, 0) * CFrame.Angles(0, r.radius, 0)
+			part(m, V(8, 14, 14), cf * CFrame.new(0, 4, 0) * UP, C(236, 230, 250), M.SmoothPlastic, CYL, true) part(m, V(0.9, 15, 15), cf * CFrame.new(0, 8, 0) * UP, GOLD, M.Metal, CYL) oval(m, V(14, 13, 14), cf * CFrame.new(0, 8.4, 0), C(74, 62, 142))
+			part(m, V(12, 3, 3), cf * CFrame.new(0, 14.6, -5) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.7), GOLD, M.Metal, CYL) for k = -1, 1 do part(m, V(1.8, 2.4, 0.4), cf * CFrame.new(k * 3.4, 4, -6.5) * CFrame.Angles(0, -k * 0.4, 0), LAMP, M.Neon) end
+		end,
+		function(m, r)
+			local cf = CFrame.new(r.position + V(0, r.radius + 7, 0)) * CFrame.Angles(0, r.radius, 0)
+			for k = 0, 15 do local a = k * math.pi / 8 part(m, V(4.8, 1.8, 2), cf * CFrame.new(math.cos(a) * 11, math.sin(a) * 11, 0) * CFrame.Angles(0, 0, a + math.pi / 2), if k % 4 == 0 then GOLD else C(96, 84, 168), if k % 4 == 0 then M.Neon else M.SmoothPlastic) end
+			local veil = part(m, V(0.3, 20, 20), cf * CFrame.Angles(0, math.pi / 2, 0), C(150, 200, 255), M.Neon, CYL) veil.Transparency = 0.72
+		end,
+	},
+}
+local order = {}
+for _, r in MapData.rocks do
+	T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone] or M.Slate)
+	local m = Instance.new("Model") m.Name = "Rock_" .. r.zone
+	if r.zone == 1 then T:FillBall(r.position, r.radius * 0.85, M.Grass) T:FillCylinder(CFrame.new(r.position.X, -2, r.position.Z), 5, r.radius + 5, M.Sand) end
+	m.Parent = scenery
+	order[r.zone] = (order[r.zone] or -1) + 1
+	local n = order[r.zone]
+	local kinds = places[r.zone] or {}
+	if kinds[n % 4 + 1] then kinds[n % 4 + 1](m, r) end -- kazdy ctvrty ostruvek je jen priroda
+	for k = 1, 3 do -- drobnosti okolo
+		local a = k * 2.1 + n
+		local cf = on(r, math.cos(a) * 0.62, math.sin(a) * 0.62)
+		if r.zone == 1 then bush(m, cf.X, cf.Z, 2.6, if k == 1 then C(255, 150, 170) else nil)
+		elseif r.zone == 2 then coral(m, cf, 6 + k * 1.5, ({ C(255, 110, 130), C(255, 165, 80), C(190, 120, 230) })[(k + n) % 3 + 1])
+		elseif r.zone == 3 then shroom(m, cf, 2.4 + k * 0.6, C(120, 170, 235))
+		else crystal(m, cf * CFrame.Angles(0.2, a, 0.2), 5 + k * 1.5, if k % 2 == 0 then C(196, 104, 28) else C(64, 84, 190)) end
+	end
+	if r.zone == 1 then
+		palm(m, on(r, -0.2, -0.15).Position) if n % 2 == 0 then palm(m, on(r, 0.1, -0.45).Position) end
+	elseif r.zone == 4 then
+		part(m, V(4, 4, 4), CFrame.new(r.position + V(0, r.radius + 24, 0)), C(255, 235, 130), M.Neon, BALL)
+	end
+end
+task.wait()
+
+-- ===== Drobnosti na hladine =====
+do
+	local float = Random.new(11)
+	for zone = 1, LAST do for i = 1, 14 + zone * 5 do
+		local at = MapData.randomPoint(zone, float) * V(1, 0, 1)
+		local m = Instance.new("Model") m.Name = "Float_" .. zone
+		local cf = CFrame.new(at) * CFrame.Angles(0, i, 0)
+		if zone == 1 then -- lekniny
+			for k = 0, 2 do local s = 5 - k * 1.1 part(m, V(0.3, s, s), cf * CFrame.new(math.cos(k * 2) * k * 3, 0.45, math.sin(k * 2) * k * 3) * UP, LEAF[k + 1], M.SmoothPlastic, CYL) end
+			if i % 2 == 0 then for k = 0, 4 do oval(m, V(1.5, 0.5, 0.8), cf * CFrame.new(0, 1, 0) * CFrame.Angles(0, k * 1.257, 0.5) * CFrame.new(0.7, 0, 0), C(255, 170, 200)) end part(m, V(0.8, 0.8, 0.8), cf * CFrame.new(0, 1.1, 0), GOLD, M.SmoothPlastic, BALL) end
+		elseif zone == 2 then -- koraly tesne nad hladinou a naplaveny sud
+			if i % 3 == 0 then part(m, V(3.2, 2.4, 2.4), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0.2, 0, 0.15), WOOD, M.WoodPlanks, CYL) part(m, V(0.4, 2.5, 2.5), cf * CFrame.new(0, 0.3, 0) * CFrame.Angles(0.2, 0, 0.15), INK, M.Metal, CYL)
+			else coral(m, cf * CFrame.new(0, -2.6, 0), 6, if i % 2 == 0 then C(255, 130, 140) else C(255, 180, 100)) end
+		elseif zone == 3 then -- plovouci lampiony
+			part(m, V(0.4, 4, 4), cf * CFrame.new(0, 0.4, 0) * UP, DARK, M.Wood, CYL) part(m, V(2, 2.6, 2), cf * CFrame.new(0, 1.9, 0), if i % 2 == 0 then C(255, 206, 130) else C(190, 170, 255), M.Neon).Transparency = 0.1
+			part(m, V(2.5, 0.3, 2.5), cf * CFrame.new(0, 3.3, 0), INK, M.SmoothPlastic)
+		else -- ledove kry a hvezdny prach
+			oval(m, V(7, 2, 5), cf * CFrame.new(0, 0.2, 0), C(214, 232, 255)) if i % 2 == 0 then crystal(m, cf * CFrame.new(0.6, 0.6, 0) * CFrame.Angles(0.15, 0, 0.1), 5, C(36, 100, 190)) end
+		end
+		m.Parent = scenery
+	end end
+end
+for zone = 1, LAST - 1 do
 	local radius, n = Config.ZONES[zone].outer + 10, 20 + zone * 10
 	local m = Instance.new("Model") m.Name = "Buoys_" .. zone
 	for i = 1, n do
 		local a = i / n * 6.283
 		local at = V(math.cos(a) * radius, 0.6, math.sin(a) * radius)
 		part(m, V(4, 4, 4), CFrame.new(at), Config.ZONES[zone + 1].color, M.SmoothPlastic, BALL)
-		part(m, V(5, 1, 1), CFrame.new(at + V(0, 3.5, 0)) * UP, C(255, 255, 255), M.SmoothPlastic, CYL)
+		part(m, V(1.2, 4.2, 4.2), CFrame.new(at) * UP, CREAM, M.SmoothPlastic, CYL)
+		part(m, V(5, 1, 1), CFrame.new(at + V(0, 3.5, 0)) * UP, CREAM, M.SmoothPlastic, CYL)
+		if i % 3 == 0 then part(m, V(1.6, 1.6, 1.6), CFrame.new(at + V(0, 6.4, 0)), LAMP, M.Neon, BALL) end
 	end
 	m.Parent = scenery
 	task.wait()
 end
 
-Lighting.ClockTime, Lighting.Brightness, Lighting.GlobalShadows = 16.7, 2.6, true
-Lighting.Ambient, Lighting.OutdoorAmbient = C(95, 105, 125), C(135, 145, 165)
+Lighting.ClockTime, Lighting.Brightness, Lighting.GlobalShadows = 15.8, 2.8, true
+Lighting.Ambient, Lighting.OutdoorAmbient = C(112, 118, 134), C(156, 162, 176)
 for _, c in Lighting:GetChildren() do if c:IsA("Atmosphere") or c:IsA("Sky") or c:IsA("ColorCorrectionEffect") then c:Destroy() end end
 local air = Instance.new("Atmosphere") air.Density, air.Haze, air.Color = 0.28, 1.2, C(200, 225, 245) air.Parent = Lighting
 Instance.new("Sky").Parent = Lighting
+for _, c in T:GetChildren() do if c:IsA("Clouds") then c:Destroy() end end
+local clouds = Instance.new("Clouds") clouds.Cover, clouds.Density, clouds.Color, clouds.Parent = 0.56, 0.45, C(255, 250, 244), T
 local warm = Instance.new("ColorCorrectionEffect") warm.TintColor, warm.Saturation, warm.Contrast, warm.Parent = C(255, 246, 228), 0.12, 0.05, Lighting
+require(Fresh.Mood).apply(0, 0)
 SP.CameraMaxZoomDistance = 70
 game:GetService("StarterGui").ScreenOrientation = Enum.ScreenOrientation.LandscapeSensor
 game:GetService("Players").CharacterAutoLoads = true
