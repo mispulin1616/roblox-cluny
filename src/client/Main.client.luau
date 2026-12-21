@@ -161,9 +161,9 @@ local target = Instance.new("Attachment")
 target.Position = Config.DOCK + Vector3.new(0, 4, 0)
 target.Parent = workspace.Terrain
 local guide = Instance.new("Beam")
-guide.Attachment1, guide.Width0, guide.Width1, guide.FaceCamera = target, 1.2, 3, true
+guide.Attachment1, guide.Width0, guide.Width1, guide.FaceCamera = target, 0.4, 1.8, true
 guide.Color, guide.LightEmission = ColorSequence.new(Color3.fromRGB(255, 215, 70)), 0.7
-guide.Transparency, guide.Enabled = NumberSequence.new(0.25), false
+guide.Transparency, guide.Enabled = NumberSequence.new(0.35), false
 guide.Parent = workspace.Terrain
 
 local function goal(): (string, string?)

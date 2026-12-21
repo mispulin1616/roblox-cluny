@@ -555,7 +555,7 @@ local function chest(m, cf)
 	oval(m, V(4.2, 1.8, 2.6), cf * CFrame.new(0, 2.5, 0), GOLD) for _, k in { -1.8, 1.8 } do part(m, V(0.5, 2.6, 3.4), cf * CFrame.new(k, 1.2, 0), BRASS, M.Metal) end
 	part(m, V(0.9, 1, 0.4), cf * CFrame.new(0, 1.8, -1.7), BRASS, M.Metal)
 end
-local function crystal(m, cf, h, color) oval(m, V(h * 0.26, h * 1.25, h * 0.26), cf * CFrame.new(0, h * 0.35, 0), color:Lerp(C(255, 255, 255), 0.35), M.SmoothPlastic) for k = 1, 2 do oval(m, V(h * 0.16, h * 0.7, h * 0.16), cf * CFrame.Angles(0, k * 2.6, 0) * CFrame.new(h * 0.18, h * 0.16, 0) * CFrame.Angles(0, 0, -0.4), color, M.Neon) end end
+local function crystal(m, cf, h, color) oval(m, V(h * 0.26, h * 1.25, h * 0.26), cf * CFrame.new(0, h * 0.35, 0), color, M.Neon) for k = 1, 2 do oval(m, V(h * 0.16, h * 0.7, h * 0.16), cf * CFrame.Angles(0, k * 2.6, 0) * CFrame.new(h * 0.18, h * 0.16, 0) * CFrame.Angles(0, 0, -0.4), color:Lerp(C(30, 20, 60), 0.35), M.Neon) end end
 local function shroom(m, cf, h, color) part(m, V(h, h * 0.22, h * 0.22), cf * CFrame.new(0, h / 2, 0) * UP, CREAM, M.SmoothPlastic, CYL) oval(m, V(h * 1.05, h * 0.6, h * 1.05), cf * CFrame.new(0, h, 0), color) for k = 0, 3 do part(m, V(h * 0.16, h * 0.16, h * 0.16), cf * CFrame.new(math.cos(k * 1.6) * h * 0.33, h * 1.2, math.sin(k * 1.6) * h * 0.33), CREAM, M.Neon, BALL) end end
 local function coral(m, cf, h, color) for k = 0, 4 do part(m, V(h * (0.6 + k % 3 * 0.2), h * 0.14, h * 0.14), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * 0.35, 0) * UP, color, M.SmoothPlastic, CYL) part(m, V(h * 0.22, h * 0.22, h * 0.22), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * (0.66 + k % 3 * 0.1), 0), color:Lerp(CREAM, 0.45), M.SmoothPlastic, BALL) end end
 local places = {
@@ -581,7 +581,7 @@ local places = {
 			part(m, V(17, 1, 1), cf * CFrame.new(0, 8, 0) * UP, DARK, M.Wood, CYL) part(m, V(8, 0.6, 0.6), cf * CFrame.new(0, 13, 0), DARK, M.Wood) part(m, V(5, 5.4, 0.2), cf * CFrame.new(-1, 10, 0.3) * CFrame.Angles(0.1, 0, 0.1), C(236, 220, 186), M.SmoothPlastic)
 		end,
 		function(m, r)
-			local cf = on(r, 0, 0.1) * CFrame.Angles(0, r.radius, 0)
+			local cf = on(r, 0, 0.1) * CFrame.new(0, -0.8, 0) * CFrame.Angles(0, r.radius, 0)
 			oval(m, V(12, 3, 10), cf * CFrame.new(0, 1, 0), C(255, 182, 180)) for k = -3, 3 do part(m, V(1.9, 9, 0.8), cf * CFrame.new(k * 1.6, 5, 3.6) * CFrame.Angles(0.35, 0, -k * 0.13), if k % 2 == 0 then C(255, 170, 172) else C(255, 214, 206), M.SmoothPlastic) end
 			part(m, V(4, 4, 4), cf * CFrame.new(0, 3.6, -0.6), C(255, 250, 240), M.SmoothPlastic, BALL)
 		end,
@@ -622,6 +622,10 @@ for _, r in MapData.rocks do
 	order[r.zone] = (order[r.zone] or -1) + 1
 	local n = order[r.zone]
 	local kinds = places[r.zone] or {}
+	if r.zone > 1 and n % 4 > 0 and n % 4 < 3 and kinds[n % 4 + 1] then -- skalni zaklad, at stavba nevisi ve vzduchu ani pri hrube kresbe terenu
+		local wide = math.min(r.radius * 1.3, 24)
+		oval(m, V(wide, 11, wide), on(r, 0, 0) * CFrame.new(0, -4.4, 0), ({ C(214, 178, 128), C(104, 102, 122), C(74, 68, 96) })[r.zone - 1] or C(90, 90, 100), if r.zone == 2 then M.Sandstone else M.Slate)
+	end
 	if kinds[n % 4 + 1] then kinds[n % 4 + 1](m, r) end -- kazdy ctvrty ostruvek je jen priroda
 	for k = 1, 3 do -- drobnosti okolo
 		local a = k * 2.1 + n
