@@ -1,0 +1,3 @@
+tools/shots/
+*.lock
+__pycache__/
