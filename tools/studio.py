@@ -60,7 +60,8 @@ if __name__ == "__main__":
     try:
         a = sys.argv[1:]
         if a[0] == "sync": sync(s)
-        elif a[0] == "world": print(s.lua((ROOT / "tools/build_world.luau").read_text(encoding="utf-8")))
+        elif a[0] == "world":
+            for f in ("build_world", "build_fence"): print(s.lua((ROOT / f"tools/{f}.luau").read_text(encoding="utf-8")))
         elif a[0] == "run": print(s.lua(pathlib.Path(a[1]).read_text(encoding="utf-8"), a[2] if len(a) > 2 else "Edit"))
         elif a[0] in ("play", "stop"): print(s.call("start_stop_play", is_start=a[0] == "play"))
         elif a[0] == "shot": s.shot(a[1], [float(v) for v in a[2:8]] or None, a[8] if len(a) > 8 else "Client")

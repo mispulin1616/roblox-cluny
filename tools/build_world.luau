@@ -440,13 +440,8 @@ for i, degrees in PENS do
 	local m = Instance.new("Model") m.Name = "Pen" .. i
 	local floor = part(m, V(46, 0.6, 40), cf * CFrame.new(0, 0.1, 0), C(168, 214, 122):Lerp(color, 0.2), M.Grass, nil, true) floor.Name, floor.Transparency, floor.CastShadow = "Floor", 1, false
 	m.PrimaryPart = floor
-	local white = C(226, 180, 124)
-	local function rail(size, at) for _, h in { 1.6, 3.2 } do part(m, size, cf * CFrame.new(at + V(0, h, 0)), white, M.Wood, nil, true) end end
-	rail(V(46, 0.6, 0.5), V(0, 0, 20)) rail(V(0.5, 0.6, 40), V(-23, 0, 0)) rail(V(0.5, 0.6, 40), V(23, 0, 0))
-	rail(V(16, 0.6, 0.5), V(-15, 0, -20)) rail(V(16, 0.6, 0.5), V(15, 0, -20))
-	for _, p in { { -23, 20 }, { 0, 20 }, { 23, 20 }, { -23, 0 }, { 23, 0 }, { -23, -20 }, { 23, -20 } } do part(m, V(1.2, 4.6, 1.2), cf * CFrame.new(p[1], 2.3, p[2]), DARK, M.Wood, nil, true) part(m, V(1.6, 1.6, 1.6), cf * CFrame.new(p[1], 5, p[2]), color, M.SmoothPlastic, BALL) end
-	for _, s in { -7, 7 } do part(m, V(1.3, 13, 1.3), cf * CFrame.new(s, 6.5, -20), DARK, M.Wood, nil, true) lantern(m, cf * CFrame.new(s, 8.6, -21.4), false) end
-	part(m, V(20, 0.6, 3), cf * CFrame.new(0, 15.6, -20), color, M.SmoothPlastic)
+	m:SetAttribute("Color", color) -- plot a branu stavi tools/build_fence.luau
+	for _, s in { -7, 7 } do lantern(m, cf * CFrame.new(s, 8.6, -21.4), false) end
 	local name = board(m, V(17, 3.6, 0.7), cf * CFrame.new(0, 13, -20), "FREE PEN", nil) name.Name = "Board"
 	-- bouda, korytko a kvetiny
 	part(m, V(8, 6, 7), cf * CFrame.new(16, 3.2, 14), C(212, 160, 104), M.WoodPlanks, nil, true) part(m, V(3.4, 4, 0.3), cf * CFrame.new(16, 2.4, 10.4), INK, M.SmoothPlastic)

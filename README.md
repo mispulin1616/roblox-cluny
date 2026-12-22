@@ -13,3 +13,5 @@ Hra pro Roblox: pluj člunem, chytej zvířátka, odvez je k molu, kupuj lepší
 - Každý člun má vlastní vylepšení (tabulky `BOATS` a `FIT`). Nová oblast = další řádek v `ZONES`, jména v `NAMES`, vajíčko v `EGGS`. `mood` je barva světla, vzduchu a vody.
 - Zvuky jsou v tabulce `SOUNDS`, jiné najde `python tools/find_sound.py "dotaz:min:max"`.
 - Fotky všech částí mapy: `python tools/tests/photos.py`. Cena vykreslení: `tools/tests/cost.py`.
+
+- Plot kolem ohrad modeluje `tools/build_fence.luau` (spouští se samo po `world`, jde pustit i zvlášť). Obrázky: `python tools/tests/fence.py po`.
