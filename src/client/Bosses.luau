@@ -49,7 +49,7 @@ function Bosses.start()
 			local distance = (root.Position - body.Position).Magnitude
 			if mine then
 				target = true
-				warning = if mode == "warn" then `{Config.ZONES[zone].boss} sees you!\nGet ready to sail away!` elseif root:GetAttribute("Fast") then `{Config.ZONES[zone].boss} speeds up!\nKeep going! {math.floor(distance / 5) * 5} m` else `{Config.ZONES[zone].boss} is chasing you!\nSail away! {math.floor(distance / 5) * 5} m`
+				warning = if mode == "warn" then `{Config.ZONES[zone].boss} sees you!\nGet ready to sail away!` elseif root:GetAttribute("Slow") then `Your shield slowed {Config.ZONES[zone].boss}!\nSail away! {math.floor(distance / 5) * 5} m` elseif root:GetAttribute("Fast") then `{Config.ZONES[zone].boss} speeds up!\nKeep going! {math.floor(distance / 5) * 5} m` else `{Config.ZONES[zone].boss} is chasing you!\nSail away! {math.floor(distance / 5) * 5} m`
 			end
 			local view = views[root]
 			if distance < NEAR and not view then

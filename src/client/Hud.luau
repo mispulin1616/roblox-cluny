@@ -162,9 +162,11 @@ local goalText = text(goal, { Position = UDim2.fromOffset(58, 2), Size = UDim2.n
 local goalIcon: ViewportFrame? = nil
 local goalScale = make("UIScale", goal, {})
 
-local toast = heading(gui, { ZIndex = 10, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(560, 84), TextSize = 32, Visible = false })
+local toast = heading(gui, { ZIndex = 10, AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.2), Size = UDim2.fromOffset(620, 84), TextSize = 32, Visible = false })
 local toastStroke = toast:FindFirstChildOfClass("UIStroke") :: UIStroke
 toastStroke.Thickness = 3
+toast.TextScaled = true -- delsi zprava se zmensi, misto aby se uriznula
+make("UITextSizeConstraint", toast, { MaxTextSize = 32, MinTextSize = 16 })
 local toastScale = make("UIScale", toast, {})
 
 -- Varovani pred bossem
@@ -278,7 +280,6 @@ end
 local function sell(r: Frame, currency: string, price: number, action: () -> ())
 	local b, caption = button(r, Economy.short(price), GOLD, PRICE)
 	b.Name = "Buy"
-	caption.Position, caption.Size, caption.TextSize = UDim2.fromOffset(46, 0), UDim2.new(1, -54, 0.88, 0), 24
 	Icons.view(b, if currency == "coins" then "coin" else "pearl", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 6, 0.44, 0), Size = UDim2.fromOffset(42, 42) })
 	b.Activated:Connect(action)
 	table.insert(priced, { button = b, currency = currency, price = price })
@@ -308,13 +309,13 @@ pages.boats = { title = "Boat Yard", icon = "boat", draw = function()
 		local r = row(tier, 104)
 		local fit = state.fit[tier] or {}
 		creatureView(porthole(r, 88, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 8, 0.5, 0) }).Glass, boatModel(tier, fit), FULL)
-		rowText(r, info.name, `Speed {math.floor(Economy.speed(tier, fit.motor or 0))}   Holds {Economy.capacity(tier, fit.basket or 0)}` .. (if info.friends > 0 then `   Friends {info.friends}` else "") .. `\nSails to {reaches(tier)}`, 110, 176)
+		rowText(r, info.name, `Speed {math.floor(Economy.speed(tier, fit.motor or 0))}   Holds {Economy.capacity(tier, fit.basket or 0)}` .. (if info.friends > 0 then `   Friends {info.friends}` else "") .. `\n{if tier > Economy.bestBoat(state.rebirths) then `Comes after a rebirth` else `Sails to {reaches(tier)}`}`, 110, 176)
 		if tier == state.boat then stamp(r, "Sailing", Color3.fromRGB(35, 140, 125))
 		elseif tier <= state.owned then
 			local b = button(r, "Use", FOAM, PRICE)
 			b.Name = "Buy"
 			b.Activated:Connect(function() call("useBoat", tier) end)
-		elseif tier == state.owned + 1 then sell(r, "coins", Economy.boatPrice(tier, state.rebirths), function() call("buyBoat", tier) end)
+		elseif tier == state.owned + 1 and tier <= Economy.bestBoat(state.rebirths) then sell(r, "coins", Economy.boatPrice(tier, state.rebirths), function() call("buyBoat", tier) end)
 		else
 			Icons.view(r, "lock", { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -108, 0.5, 0), Size = UDim2.fromOffset(52, 52) })
 			text(r, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(92, 40), Text = Economy.short(Economy.boatPrice(tier, state.rebirths)), TextSize = 22, TextColor3 = SOFT })
@@ -391,8 +392,9 @@ pages.rebirth = { title = "Rebirth", icon = "rebirth", draw = function()
 	Icons.view(well(b).Glass, "rebirth", FULL)
 	rowText(b, if confirmRebirth then "Are you sure?" else "Ready for a new voyage?", if confirmRebirth then "Press the button again to start over." else "Drop off your creatures first.", 96, 176)
 	sell(b, "coins", price, function()
-		if state.owned < #Config.BOATS then
-			Hud.toast(`Get the {Config.BOATS[#Config.BOATS].name} first.`, nil)
+		local best = Economy.bestBoat(state.rebirths)
+		if state.owned < best then
+			Hud.toast(`Get the {Config.BOATS[best].name} first.`, nil)
 		elseif state.coins < price then
 			Hud.toast("You don't have enough coins yet.", nil)
 		elseif confirmRebirth then
@@ -480,21 +482,21 @@ pages.book = { title = "Discovery Book", icon = "book", draw = function()
 		order += 2
 	end
 end }
-pages.eggs = { title = "Egg Machine", icon = "eggs", draw = function() end }
+pages.eggs = { title = Config.EGGS[1].name, icon = "eggs", draw = function() end }
 
 -- ===== Tocici automat =====
 local chosen, spinning = 1, false
 local tabs: { { b: TextButton, stroke: UIStroke } } = {}
 local oddsRows: { { name: TextLabel, chance: TextLabel, rate: TextLabel } } = {}
 for i, egg in Config.EGGS do
-	local b, caption = button(machine, "", PAPER, { Name = "Tab", LayoutOrder = i, Position = UDim2.new((i - 1) / #Config.EGGS, 2, 0, 0), Size = UDim2.new(1 / #Config.EGGS, -8, 0, 62) })
-	Icons.show(b, Icons.egg(egg.color), Vector3.new(0.2, 0.2, 1), { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(48, 48) })
-	caption.Position, caption.Size, caption.Text, caption.TextSize = UDim2.fromOffset(50, 3), UDim2.new(1, -52, 0, 24), (string.gsub(egg.name, " Egg", "")), 18
-	Icons.view(b, "pearl", { Position = UDim2.fromOffset(52, 28), Size = UDim2.fromOffset(22, 22) })
-	text(b, { Position = UDim2.fromOffset(77, 27), Size = UDim2.new(1, -79, 0, 24), Text = Economy.short(egg.price), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left })
+	local b = button(machine, "", PAPER, { Name = "Tab", LayoutOrder = i, Position = UDim2.new((i - 1) / #Config.EGGS, 2, 0, 0), Size = UDim2.new(1 / #Config.EGGS, -8, 0, 62) })
+	Icons.show(b, Icons.egg(egg.color), Vector3.new(0.2, 0.2, 1), { Position = UDim2.fromOffset(1, 6), Size = UDim2.fromOffset(42, 42) })
+	Icons.view(b, "pearl", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 20, 0, 3), Size = UDim2.fromOffset(26, 26) })
+	text(b, { Position = UDim2.fromOffset(38, 28), Size = UDim2.new(1, -38, 0, 24), Text = Economy.short(egg.price), TextSize = 17 })
 	b.Activated:Connect(function()
 		if spinning then return end
 		chosen = i
+		pages.eggs.title = egg.name
 		Hud.redraw()
 	end)
 	tabs[i] = { b = b, stroke = b:FindFirstChildOfClass("UIStroke") :: UIStroke }

@@ -128,6 +128,12 @@ function recipes.magnet()
 	ring(list, 0, 0.04, 0, 0.56, 0.42, CORAL, 180, 360, 9)
 	return list
 end
+function recipes.shield() -- namornicky stit s hvezdou
+	return {
+		p("b", 0, 0.42, 0, 1.7, 1, 0.3, BRASS), p("o", 0, -0.08, 0, 1.7, 2.1, 0.3, BRASS), p("b", 0, 0.42, 0.06, 1.4, 0.74, 0.3, FOAM), p("o", 0, -0.08, 0.06, 1.4, 1.78, 0.3, FOAM),
+		p("b", 0, 0.12, 0.24, 0.62, 0.62, 0.1, CREAM), p("b", 0, 0.12, 0.25, 0.62, 0.62, 0.1, CREAM, 0, 0, 45), p("o", 0, 0.12, 0.32, 0.34, 0.34, 0.1, CORAL),
+	}
+end
 function recipes.lock()
 	local list = { p("b", 0, -0.35, 0, 1.4, 1.15, 0.5, BRASS), p("o", 0, -0.22, 0.26, 0.32, 0.32, 0.1, INK), p("b", 0, -0.5, 0.26, 0.14, 0.4, 0.06, INK) }
 	ring(list, 0, 0.3, 0, 0.45, 0.22, STEEL, 0, 180, 7)

@@ -437,7 +437,8 @@ end
 
 -- ===== Ostruvky: kazda oblast ma svuj raz a par opravdovych mist =====
 local scenery = Instance.new("Folder") scenery.Name = "Scenery" scenery.Parent = workspace
-local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt, M.Asphalt }
+local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt, M.Asphalt, M.Glacier }
+T:SetMaterialColor(M.Glacier, C(126, 188, 226)) T:SetMaterialColor(M.Snow, C(236, 243, 255))
 T:SetMaterialColor(M.Asphalt, C(78, 66, 72))
 local GOLD, BRASS, RED = C(255, 201, 60), C(214, 164, 72), C(240, 92, 74)
 local function on(r, x, z) -- bod na povrchu ostruvku
@@ -543,6 +544,96 @@ local function volcano(m, r, tall, streams)
 		river.Name, river.Anchored, river.CanCollide, river.CanTouch, river.CastShadow, river.Parent = "Lava", true, false, false, false, m
 	end
 end
+-- ledove kry a ledovce: kvadr orezany rovinami (hranaty led) a stejny tvar se snehovou cepici
+local ICE, SNOW = C(120, 190, 230), C(244, 249, 255)
+local bergs, floe = {}, nil
+do
+	local function carve(size, planes) -- { normala, vzdalenost }
+		local base = Instance.new("Part") base.Size, base.CFrame, base.Material, base.Color, base.Parent = size, CFrame.new(0, -500, 0), M.SmoothPlastic, ICE, workspace
+		local cut = {}
+		for _, q in planes do
+			local p = Instance.new("Part") p.Size, p.Color = V(60, 60, 60), ICE
+			p.CFrame = CFrame.new(0, -500, 0) * CFrame.lookAt(q[1] * (q[2] + 30), q[1] * 100, if math.abs(q[1].Y) > 0.95 then V(1, 0, 0) else V(0, 1, 0)) p.Parent = workspace
+			cut[#cut + 1] = p
+		end
+		local u = base:SubtractAsync(cut, Enum.CollisionFidelity.Hull, Enum.RenderFidelity.Automatic)
+		base:Destroy() for _, p in cut do p:Destroy() end
+		u.Anchored, u.CanTouch, u.UsePartColor, u.SmoothingAngle, u.Parent = true, false, true, 0, nil
+		return u, u.CFrame:PointToObjectSpace(V(0, -500, 0)) * -1
+	end
+	local r = Random.new(77)
+	for kind = 1, 4 do
+		local planes = {}
+		for ring, q in { { 0.1, 4.7, 7 }, { 0.42, 4.5, 6 }, { 0.8 + kind * 0.08, 4.9, 5 } } do
+			for k = 1, q[3] do
+				local a, up = (k + r:NextNumber(-0.25, 0.25) + ring * 0.4) / q[3] * 6.283, q[1] + r:NextNumber(-0.08, 0.1)
+				planes[#planes + 1] = { V(math.cos(a) * math.cos(up), math.sin(up), math.sin(a) * math.cos(up)), q[2] + r:NextNumber(-0.7, 0.3) }
+			end
+		end
+		local body, shift = carve(V(12, 12, 12), planes)
+		local tilt = r:NextNumber(0, 6.283)
+		planes[#planes + 1] = { V(math.cos(tilt) * 0.28, -1, math.sin(tilt) * 0.28).Unit, -1.1 - kind * 0.15 }
+		planes[#planes + 1] = { V(math.cos(tilt + 2.2) * 0.4, -1, math.sin(tilt + 2.2) * 0.4).Unit, -0.9 - kind * 0.15 }
+		for _, q in planes do if q[1].Y > 0 then q[2] += 0.09 end end
+		local cap, capShift = carve(V(12.2, 12.2, 12.2), planes)
+		bergs[kind] = { body = body, at = shift, cap = cap, capAt = capShift }
+	end
+	local flat = {}
+	for k = 1, 8 do local a = (k + r:NextNumber(-0.3, 0.3)) / 8 * 6.283 flat[k] = { V(math.cos(a), 0.12, math.sin(a)).Unit, r:NextNumber(3.6, 4.8) } end
+	local plate, at = carve(V(12, 2, 12), flat)
+	floe = { body = plate, at = at }
+end
+-- cf = misto na hladine, size = sirka, vyska, hloubka; ctvrtina je pod vodou
+local function berg(m, cf, size, kind, tint)
+	local b, k = bergs[(kind - 1) % 4 + 1], size / 9.4
+	local mid = cf * CFrame.new(0, size.Y * 0.28, 0)
+	for _, q in { { b.body, b.at, (tint or ICE), M.Glass }, { b.cap, b.capAt, SNOW, M.SmoothPlastic } } do
+		local c = q[1]:Clone() c.Size, c.CFrame, c.Color, c.Material, c.Name, c.Parent = q[1].Size * k, mid * CFrame.new(q[2] * k), q[3], M.SmoothPlastic, "Ice", m
+		if q[1] == b.cap then c.CanCollide, c.CastShadow = false, false end
+	end
+end
+local function plate(m, cf, wide)
+	local k = wide / 8.4
+	for n, q in { { 1, 0.7, C(110, 196, 232) }, { 0.93, 0.35, SNOW } } do
+		local c = floe.body:Clone() c.Size, c.CFrame, c.Color, c.Name, c.CanCollide, c.CastShadow, c.Parent = floe.body.Size * V(k * q[1], q[2], k * q[1]), cf * CFrame.new(floe.at * V(k, 0, k)) * CFrame.new(0, n * 0.5 - 0.35, 0), q[3], "Ice", false, false, m
+	end
+end
+local function icicle(m, cf, h) oval(m, V(h * 0.3, h * 1.5, h * 0.3), cf * CFrame.new(0, -h * 0.35, 0), C(206, 236, 255)) end
+local function fir(m, cf, h) -- zasnezena jedlicka
+	part(m, V(h * 0.3, h * 0.13, h * 0.13), cf * CFrame.new(0, h * 0.1, 0) * UP, DARK, M.Wood, CYL)
+	for k = 0, 2 do
+		local w = h * (0.6 - k * 0.16)
+		oval(m, V(w, h * 0.36, w), cf * CFrame.new(0, h * (0.34 + k * 0.23), 0), C(46, 112, 112):Lerp(C(84, 150, 140), k / 2))
+		oval(m, V(w * 0.86, h * 0.2, w * 0.86), cf * CFrame.new(0, h * (0.43 + k * 0.23), 0), SNOW)
+	end
+end
+local function iceArch(m, cf, wide, tall, thick) -- oblouk z hranatych kusu, na nem snih a rampouchy
+	for k = 0, 12 do
+		local a = k / 12 * math.pi
+		local at = cf * CFrame.new(math.cos(a) * wide, math.sin(a) * tall - 2, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
+		local fat = thick * (1.25 - math.sin(a) * 0.4)
+		local b = bergs[k % 4 + 1]
+		local c = b.body:Clone() c.Size, c.CFrame, c.Color, c.Name, c.Parent = V(fat * 1.5, fat, fat), at * CFrame.Angles(k * 1.3, 0, 0), ICE:Lerp(C(176, 222, 246), k % 3 / 3), "Ice", m
+		if k > 1 and k < 11 then
+			local over = cf * CFrame.new(math.cos(a) * (wide + fat * 0.12), math.sin(a) * (tall + fat * 0.12) - 1.6 + fat * 0.22, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
+			oval(m, V(fat * 1.7, fat * 0.72, fat * 0.95), over, SNOW)
+			if k % 2 == 0 or k == 5 or k == 7 then icicle(m, cf * CFrame.new(math.cos(a) * (wide - fat * 0.3), math.sin(a) * (tall - fat * 0.38) - 2, (k % 3 - 1) * fat * 0.2), fat * (0.7 + k % 3 * 0.25)) end
+		end
+	end
+end
+local function fjord(m, r) -- velky ledovy ostrov: hora, mensi stity a brana smerem k domovu
+	local home = CFrame.lookAt(r.position, V(0, 0, 0))
+	T:FillCylinder(CFrame.new(r.position.X, -4, r.position.Z), 12, r.radius, M.Glacier)
+	T:FillCylinder(CFrame.new(r.position.X, 2.5, r.position.Z), 4, r.radius * 0.92, M.Snow)
+	for k = 0, 9 do local a = k * 0.628 T:FillBall(r.position + V(math.cos(a) * r.radius * 0.8, 0, math.sin(a) * r.radius * 0.8), 9 + k % 3 * 3, M.Snow) end
+	task.wait(0.15)
+	for _, q in { { 0, 16, 62, 108, 1 }, { -30, 14, 44, 70, 2 }, { 31, 18, 46, 78, 3 }, { -14, -10, 34, 44, 4 }, { 18, -8, 30, 36, 2 }, { -46, -6, 26, 32, 1 }, { 47, -4, 26, 38, 4 }, { 4, 42, 50, 56, 3 } } do
+		berg(m, home * CFrame.new(q[1], 0, q[2]) * CFrame.Angles(0, q[5] * 1.9 + q[1], 0), V(q[3], q[4], q[3] * 0.9), q[5], ICE:Lerp(C(96, 160, 214), q[5] % 3 / 3))
+	end
+	iceArch(m, home * CFrame.new(0, 2, -r.radius * 0.86), 24, 30, 10)
+	for k = 0, 8 do local a = -0.9 + k * 0.225 local at = (home * CFrame.new(math.sin(a) * r.radius * 0.84, 0, -math.cos(a) * r.radius * 0.84)).Position if math.abs(a) > 0.3 then fir(m, CFrame.new(at.X, high(at.X, at.Z) - 0.4, at.Z), 9 + k % 3 * 3) end end
+	for k = -1, 1, 2 do lantern(m, CFrame.new((home * CFrame.new(k * 9, 0, -r.radius * 0.74)).Position + V(0, 4.6, 0)) * home.Rotation, true) end
+end
 local places = {
 	{ -- laguna: palmy, poklad, chatka na kulech, tabor
 		function(m, r) chest(m, on(r, 0.3, 0.15) * CFrame.Angles(0, 2, 0)) part(m, V(0.3, 5, 0.3), on(r, 0.05, 0.42) * CFrame.new(0, 2.4, 0), DARK, M.Wood) part(m, V(2.4, 1.6, 0.12), on(r, 0.05, 0.42) * CFrame.new(1.2, 4.2, 0), RED, M.SmoothPlastic) end,
@@ -617,6 +708,35 @@ local places = {
 			fire(m, on(r, 0, 0) * CFrame.new(0, 3, 0), false, 6)
 		end,
 	},
+	{ -- led: shluk ledovcu, iglu, ledovy oblouk, snehulak v lesiku
+		function(m, r) for k = 0, 3 do local a = k * 1.75 + r.radius local d = if k == 0 then 0 else r.radius * 0.72 local w = r.radius * (if k == 0 then 1.25 else 0.8) berg(m, CFrame.new(r.position + V(math.cos(a) * d, 0, math.sin(a) * d)) * CFrame.Angles(0, a, 0), V(w, w * (if k == 0 then 1.7 else 0.9 + k * 0.15), w * 0.92), k + 1, nil) end end,
+		function(m, r)
+			local cf = CFrame.new(r.position.X, high(r.position.X, r.position.Z) - 0.6, r.position.Z) * (CFrame.lookAt(r.position, V(0, 0, 0))).Rotation
+			for row = 0, 4 do -- iglu z rad snehovych kostek
+				local up = row * 0.3 local n = math.floor(12 * math.cos(up)) + 1
+				for k = 1, n do
+					local a = (k + row % 2 * 0.5) / n * 6.283
+					if row < 2 and math.cos(a - 4.712) > 0.86 then continue end
+					part(m, V(41 / n * math.cos(up) + 0.35, 2.3, 1.7), cf * CFrame.Angles(0, -a, 0) * CFrame.new(math.cos(up) * 6.4, 0.9 + math.sin(up) * 6.6, 0) * CFrame.Angles(0, 0, up) * CFrame.Angles(0, math.pi / 2, 0), C(226, 236, 250):Lerp(C(150, 190, 230), (k * 7 + row * 5) % 4 / 4), M.SmoothPlastic)
+				end
+			end
+			oval(m, V(6.4, 2.6, 6.4), cf * CFrame.new(0, 7.2, 0), SNOW) oval(m, V(11.4, 12, 11.4), cf * CFrame.new(0, 0.6, 0), C(170, 200, 232))
+			for k = -1, 1, 2 do part(m, V(1.6, 3.4, 4.6), cf * CFrame.new(k * 2.3, 1.6, -7.6), C(196, 220, 246), M.SmoothPlastic) end part(m, V(6.2, 1.5, 4.6), cf * CFrame.new(0, 3.9, -7.6), C(176, 206, 238), M.SmoothPlastic) oval(m, V(6, 2.2, 4.4), cf * CFrame.new(0, 4.6, -7.6), SNOW)
+			part(m, V(3.2, 3.2, 0.4), cf * CFrame.new(0, 1.6, -6.4), LAMP, M.Neon) lantern(m, cf * CFrame.new(5, 4.4, -9), false)
+			part(m, V(0.35, 7, 0.35), cf * CFrame.new(3, 9, 2), DARK, M.Wood) part(m, V(3, 1.8, 0.15), cf * CFrame.new(4.6, 11.4, 2), RED, M.SmoothPlastic)
+			for k = -1, 1, 2 do part(m, V(0.4, 0.4, 6), cf * CFrame.new(-7 + k * 1.1, 0.8, -7), RED, M.Wood) end part(m, V(3, 0.35, 4.8), cf * CFrame.new(-7, 1.6, -7), WOOD, M.WoodPlanks) -- sanky
+			fir(m, on(r, 0.5, 0.45), 10) fir(m, on(r, -0.55, 0.4), 13)
+		end,
+		function(m, r) iceArch(m, CFrame.lookAt(r.position, V(0, 0, 0)), r.radius * 0.72, r.radius * 1.15, 6.4) end,
+		function(m, r)
+			local cf = on(r, 0, -0.1) * (CFrame.lookAt(r.position, V(0, 0, 0))).Rotation
+			for k, s in { 6, 4.4, 3.2 } do part(m, V(s, s, s), cf * CFrame.new(0, ({ 2.6, 6.6, 9.6 })[k], 0), SNOW, M.SmoothPlastic, BALL) end
+			for k = -1, 1, 2 do part(m, V(0.5, 0.5, 0.5), cf * CFrame.new(k * 0.65, 10, -1.4), INK, M.SmoothPlastic, BALL) part(m, V(3.4, 0.3, 0.3), cf * CFrame.new(k * 3.2, 7.4, 0) * CFrame.Angles(0, 0, k * 0.5), DARK, M.Wood) end
+			oval(m, V(0.6, 0.6, 2), cf * CFrame.new(0, 9.5, -2), C(255, 150, 60)) part(m, V(0.9, 3.4, 3.4), cf * CFrame.new(0, 8.2, 0) * UP, RED, M.Fabric, CYL) part(m, V(0.8, 2.6, 0.5), cf * CFrame.new(1, 7.1, -1.9), RED, M.Fabric)
+			part(m, V(0.4, 3.8, 3.8), cf * CFrame.new(0, 11, 0) * UP, INK, M.SmoothPlastic, CYL) part(m, V(2, 2.5, 2.5), cf * CFrame.new(0, 12, 0) * UP, INK, M.SmoothPlastic, CYL) part(m, V(0.5, 2.6, 2.6), cf * CFrame.new(0, 11.4, 0) * UP, RED, M.SmoothPlastic, CYL)
+			for k = 0, 4 do local a = k * 1.256 + 0.6 fir(m, on(r, math.cos(a) * 0.58, math.sin(a) * 0.58), 10 + k % 3 * 3) end
+		end,
+	},
 }
 local ROCK_BASE = { C(214, 178, 128), C(104, 102, 122), C(74, 68, 96), C(58, 50, 56) }
 local function shard(m, cf, h) -- trs obsidianu, u paty zhne
@@ -634,17 +754,19 @@ for _, r in MapData.rocks do
 	local m = Instance.new("Model") m.Name = "Rock_" .. r.zone
 	if r.radius > 40 then -- velky ostrov
 		m.Parent = scenery
+		if r.zone == 6 then fjord(m, r) continue end
 		volcano(m, r, r.radius * 1.5, 6)
 		for k = 0, 5 do local a = k * 1.047 + 0.45 columns(m, CFrame.new(r.position + V(math.cos(a), 0, math.sin(a)) * r.radius * 0.98) * CFrame.Angles(0, a, 0), 2, 5.4, 12 + k % 3 * 6, k + 1) end
 		continue
 	end
-	T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone] or M.Slate)
+	if r.zone ~= 6 then T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone] or M.Slate) end
 	if r.zone == 1 then T:FillBall(r.position, r.radius * 0.85, M.Grass) T:FillCylinder(CFrame.new(r.position.X, -2, r.position.Z), 5, r.radius + 5, M.Sand) end
+	if r.zone == 6 then T:FillCylinder(CFrame.new(r.position.X, -1, r.position.Z), 5, r.radius * 1.05, M.Glacier) if ((order[6] or -1) + 1) % 4 ~= 2 then T:FillBall(r.position + V(0, -r.radius * 0.45, 0), r.radius * 1.12, M.Snow) else T:FillCylinder(CFrame.new(r.position.X, 1.5, r.position.Z), 3, r.radius, M.Snow) end task.wait(0.05) end
 	m.Parent = scenery
 	order[r.zone] = (order[r.zone] or -1) + 1
 	local n = order[r.zone]
 	local kinds = places[r.zone] or {}
-	if r.zone > 1 and r.zone ~= 5 and n % 4 > 0 and n % 4 < 3 and kinds[n % 4 + 1] then -- skalni zaklad, at stavba nevisi ve vzduchu ani pri hrube kresbe terenu
+	if r.zone > 1 and r.zone < 5 and n % 4 > 0 and n % 4 < 3 and kinds[n % 4 + 1] then -- skalni zaklad, at stavba nevisi ve vzduchu ani pri hrube kresbe terenu
 		local wide = math.min(r.radius * 1.3, 24)
 		oval(m, V(wide, 11, wide), on(r, 0, 0) * CFrame.new(0, -4.4, 0), ROCK_BASE[r.zone - 1] or C(90, 90, 100), if r.zone == 2 then M.Sandstone else M.Slate)
 	end
@@ -659,6 +781,7 @@ for _, r in MapData.rocks do
 		elseif r.zone == 2 then coral(m, cf, 6 + k * 1.5, ({ C(255, 110, 130), C(255, 165, 80), C(190, 120, 230) })[(k + n) % 3 + 1])
 		elseif r.zone == 3 then shroom(m, cf, 2.4 + k * 0.6, C(120, 170, 235))
 		elseif r.zone == 5 then if n % 4 ~= 2 then shard(m, cf * CFrame.Angles(math.cos(a) * 0.35, a, math.sin(a) * 0.35), 6 + k * 2) end
+		elseif r.zone == 6 then if n % 4 == 2 then berg(m, CFrame.new(cf.X, 0, cf.Z) * CFrame.Angles(0, a, 0), V(9, 9 + k * 2, 8), k, nil) end
 		else crystal(m, cf * CFrame.Angles(0.2, a, 0.2), 5 + k * 1.5, if k % 2 == 0 then C(196, 104, 28) else C(64, 84, 190)) end
 	end
 	if r.zone == 1 then
@@ -689,6 +812,10 @@ do
 			local s = 5 + i % 3 * 1.5
 			oval(m, V(s * 1.04, 1.1, s * 0.84), cf * CFrame.new(0, 0.25, 0), LAVA, M.Neon)
 			for k = 0, 3 do oval(m, V(s * 0.5, 1.5, s * 0.42), cf * CFrame.Angles(0, k * 1.57 + i, 0) * CFrame.new(s * 0.25, 0.5, 0), C(62, 54, 60), M.Slate) end
+		elseif zone == 6 then -- ledove kry, na nekterych maly ledovec nebo jedlicka
+			local wide = 8 + i % 4 * 2.5
+			plate(m, cf, wide)
+			if i % 3 == 0 then berg(m, cf * CFrame.new(wide * 0.12, 0, 0), V(5, 6, 4.4) * (0.8 + i % 2 * 0.3), i, nil) elseif i % 7 == 1 then fir(m, cf * CFrame.new(0, 0.5, 0), 7) end
 		else -- ledove kry a hvezdny prach
 			oval(m, V(7, 2, 5), cf * CFrame.new(0, 0.2, 0), C(214, 232, 255)) if i % 2 == 0 then crystal(m, cf * CFrame.new(0.6, 0.6, 0) * CFrame.Angles(0.15, 0, 0.1), 5, C(36, 100, 190)) end
 		end

@@ -8,7 +8,7 @@ try:
     s.call("start_stop_play", is_start=True); time.sleep(9)
     r = s.lua(f'''local Z=require(game.ReplicatedStorage.Shared:Clone().Config).ZONES[{z}] local a=math.rad((Z.island and Z.island.angle or 40)) local R=(Z.inner+Z.outer)/2+(Z.island and 105 or 0)
 local at=Vector3.new(math.cos(a)*R,0,math.sin(a)*R) local out=at.Unit local side=out:Cross(Vector3.yAxis)
-local c=game.Players.LocalPlayer.Character c:PivotTo(CFrame.new(at+out*60+Vector3.new(0,6,0))) task.wait(8)
+local c=game.Players.LocalPlayer.Character c:PivotTo(CFrame.new(at+out*34+Vector3.new(0,6,0))) task.wait(8)
 for _,m in workspace.MyCreatures:GetChildren() do if m:IsA("Model") and (m:GetPivot().Position-at).Magnitude<70 then m:Destroy() end end
 local cam=at+out*26+Vector3.new(0,9,0)
 local function put(f,n,p) local m=game.ReplicatedStorage[f][n]:Clone() m:PivotTo(CFrame.lookAt(p,Vector3.new(cam.X,p.Y,cam.Z))) m.Parent=workspace end

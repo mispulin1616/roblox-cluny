@@ -6,10 +6,11 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapData = require(ReplicatedStorage.Shared.MapData)
 
-type Boss = { zone: number, root: Part, at: Vector3, yaw: number, mode: string, since: number, goal: Vector3, target: Player? }
+type Boss = { zone: number, root: Part, at: Vector3, yaw: number, mode: string, since: number, goal: Vector3, target: Player?, slow: number }
 local Bosses = {}
 Bosses.sailing = nil :: ((Player) -> boolean)?
 Bosses.caught = nil :: ((Player, number) -> ())?
+Bosses.shield = nil :: ((Player, number) -> number?)? -- kolik sekund bude boss po odrazeni pomaly, nil = stit neni
 Bosses.escaped = nil :: ((Player, number, boolean) -> ())? -- true = opravdu ujel, false = vystoupil z clunu nebo odesel
 local list: { Boss } = {}
 local B = Config.BOSS
@@ -30,6 +31,8 @@ end
 
 local function stop(boss: Boss)
 	boss.goal = MapData.randomPoint(boss.zone, random)
+	boss.slow = 0
+	boss.root:SetAttribute("Slow", false)
 	set(boss, "swim", nil)
 end
 
@@ -93,12 +96,21 @@ local function think(boss: Boss, dt: number)
 	elseif at.Magnitude < z.inner - 5 or at.Magnitude > z.outer + 5 or now - boss.since > B.chase then
 		giveUp(boss, true)
 	elseif (at - boss.at).Magnitude < B.reach then
+		local slow = Bosses.shield and Bosses.shield(player, boss.zone)
+		if slow then
+			local away = boss.at - at
+			move(boss, boss.at + (if away.Magnitude > 1 then away.Unit else Vector3.xAxis) * 45, 45 / dt, dt)
+			boss.slow = now + slow
+			return
+		end
 		stop(boss)
 		if Bosses.caught then Bosses.caught(player, boss.zone) end
 	else
 		local fast = (now - boss.since) % B.charge_every > B.charge_every - B.charge_time
-		boss.root:SetAttribute("Fast", fast)
-		move(boss, at, z.chase * (if fast then 1 + B.charge else 1), dt)
+		local slow = now < boss.slow
+		boss.root:SetAttribute("Fast", fast and not slow)
+		boss.root:SetAttribute("Slow", slow)
+		move(boss, at, z.chase * (if slow then 0.35 elseif fast then 1 + B.charge else 1), dt)
 	end
 end
 
@@ -116,7 +128,7 @@ function Bosses.start()
 		root.Parent = model
 		model.PrimaryPart = root
 		local at = MapData.randomPoint(zone, random)
-		local boss: Boss = { zone = zone, root = root, at = at, yaw = 0, mode = "swim", since = 0, goal = MapData.randomPoint(zone, random), target = nil }
+		local boss: Boss = { zone = zone, root = root, at = at, yaw = 0, mode = "swim", since = 0, goal = MapData.randomPoint(zone, random), target = nil, slow = 0 }
 		root.CFrame = CFrame.new(at.X, Config.WATER_Y, at.Z)
 		set(boss, "swim", nil)
 		model.Parent = folder

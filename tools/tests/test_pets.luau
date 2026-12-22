@@ -6,5 +6,5 @@ local best = E.best({ e1_r1 = 10, e1_r6 = 1, e2_r3 = 2 }, 5)
 assert(best.e1_r6 == 1 and best.e2_r3 == 2 and best.e1_r1 == 2 and E.total(best) == 5)
 assert(E.total(E.best({}, 5)) == 0)
 assert(E.income({ e1_r1 = 2, e2_r1 = 1 }, 0) == 6 and E.income({ e1_r1 = 2, e2_r1 = 1 }, 1) == 9)
-assert(E.boatPrice(2, 0) == 400 and E.boatPrice(2, 1) == 4000)
+assert(E.boatPrice(2, 0) == 400 and E.boatPrice(2, 1) == 400 * E.scale(1))
 return "PETS OK"

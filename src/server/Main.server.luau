@@ -118,6 +118,7 @@ end
 
 function handlers.buyBoat(player, p, tier)
 	if tier ~= p.owned + 1 or not Config.BOATS[tier] then return false, "You can't buy this boat yet." end
+	if tier > Economy.bestBoat(p.rebirths) then return false, "This boat comes after a rebirth." end
 	if not nearShop(player) then return false, "The shop is on the island." end
 	local price = Economy.boatPrice(tier, p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
@@ -174,7 +175,8 @@ function handlers.rebirth(player, p, expected)
 	if expected ~= p.rebirths then return false, nil end
 	if not nearShop(player) then return false, "Rebirth is on the island." end
 	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
-	if p.owned < #Config.BOATS then return false, `Get the {Config.BOATS[#Config.BOATS].name} first.` end
+	local best = Economy.bestBoat(p.rebirths)
+	if p.owned < best then return false, `Get the {Config.BOATS[best].name} first.` end
 	local price = Economy.rebirthPrice(p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
 	p.coins, p.pearls, p.basket, p.extra = 0, 0, {}, 0
@@ -270,6 +272,16 @@ function handlers.home(player)
 end
 
 Bosses.sailing = Boats.isDriving
+-- Stit clunu odrazi bosse jednou, znovu se nabije u mola.
+local shieldUsed: { [Player]: boolean } = {}
+Bosses.shield = function(player, zone)
+	local p = Data.get(player)
+	local level = if p then Economy.fitLevel(p.boat, "shield", p.fit[p.boat].shield) else 0
+	if level == 0 or shieldUsed[player] then return nil end
+	shieldUsed[player] = true
+	NoticeEvent:FireClient(player, "shield", { boss = zone })
+	return Config.FIT.shield.time[level]
+end
 -- Boss vezme jen zviratko, ktere hlidal. Zbytek kosiku se odevzda na ostrove, vsechno ostatni zustava.
 Bosses.caught = function(player, zone)
 	local p, id = Data.get(player), guarded[player]
@@ -367,7 +379,7 @@ Players.PlayerRemoving:Connect(function(player)
 	Boats.leave(player)
 	Pens.leave(player)
 	Spawns.stop(player)
-	ready[player], saved[player], guarded[player] = nil, nil, nil
+	ready[player], saved[player], guarded[player], shieldUsed[player] = nil, nil, nil, nil
 	Data.release(player)
 	lastCall[player] = nil
 end)
@@ -416,8 +428,9 @@ while true do
 			end
 		end
 		local root = rootOf(player)
-		if root and #p.basket > 0 and (flat(root.Position) - flat(Config.DOCK)).Magnitude < Config.DEPOSIT_RANGE then
-			deposit(player, p)
+		if root and (flat(root.Position) - flat(Config.DOCK)).Magnitude < Config.DEPOSIT_RANGE then
+			shieldUsed[player] = nil
+			if #p.basket > 0 then deposit(player, p) end
 		end
 		local added, removed = Spawns.step(player, luckOf(p), root and root.Position)
 		if #added > 0 or #removed > 0 then

@@ -10,6 +10,7 @@ local Mood = require(Shared:WaitForChild("Mood"))
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Creatures = require(script.Parent:WaitForChild("Creatures"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
+local Looks = require(script.Parent:WaitForChild("Looks"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
@@ -105,6 +106,16 @@ NoticeEvent.OnClientEvent:Connect(function(kind, data)
 		end)
 	elseif kind == "escaped" then
 		Hud.toast(`You got away from {Config.ZONES[data.boss].boss}!\nBrave bonus: +{Economy.short(data.extra)} pearls`, Color3.fromRGB(120, 255, 190))
+	elseif kind == "shield" then
+		Sounds.play("chime")
+		Hud.toast(`{Config.ZONES[data.boss].boss} bounced off your shield!\nRecharge it at the dock.`, Color3.fromRGB(150, 225, 255))
+		local seat = Drive.seat()
+		if seat then
+			local bubble = Looks.part(workspace, Vector3.one * 12, seat.CFrame, Color3.fromRGB(150, 225, 255), Enum.PartType.Ball, Enum.Material.ForceField)
+			local grow = game:GetService("TweenService"):Create(bubble, TweenInfo.new(0.9, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Size = Vector3.one * 80, Transparency = 1 })
+			grow:Play()
+			task.delay(1, function() bubble:Destroy() end)
+		end
 	elseif kind == "nosave" then
 		Hud.toast("Your progress is not being saved. Try rejoining the game.", Color3.fromRGB(255, 180, 120))
 	end
@@ -190,7 +201,7 @@ local function goal(): (string, string?)
 	elseif next(state.placed) == nil then
 		return "Put a pet in your pen to make coins!", "paw"
 	end
-	local nextBoat = Config.BOATS[state.owned + 1]
+	local nextBoat = if state.owned < Economy.bestBoat(state.rebirths) then Config.BOATS[state.owned + 1] else nil
 	local name = if nextBoat then nextBoat.name else "Rebirth"
 	local price = if nextBoat then Economy.boatPrice(state.owned + 1, state.rebirths) else Economy.rebirthPrice(state.rebirths)
 	if state.coins >= price then return `You can get: {name}! Visit the stand on the island.`, if nextBoat then "boat" else "rebirth" end

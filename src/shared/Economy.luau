@@ -69,6 +69,13 @@ function Economy.boatPrice(tier: number, rebirths: number): number
 	return Config.BOATS[tier].price * Economy.scale(rebirths)
 end
 
+-- Nejlepsi clun, ktery se v teto plavbe prodava. Je potreba k dalsimu rebirthu.
+function Economy.bestBoat(rebirths: number): number
+	local best = 1
+	for tier, info in Config.BOATS do if rebirths >= ((info :: any).rebirth or 0) then best = tier end end
+	return best
+end
+
 function Economy.upgradePrice(key: string, level: number, rebirths: number): number
 	local u = Config.UPGRADES[key]
 	return math.floor(u.base * u.growth ^ level / 5 + 0.5) * 5 * Economy.scale(rebirths)

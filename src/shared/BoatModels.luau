@@ -153,9 +153,53 @@ looks[5] = function(model, root, s) -- hvezdna plachetnice
 	add(model, root, V(2.2, 2.2, 2.2), CFrame.new(0, 1.9, -s.Z / 2 - 0.6), C(255, 240, 150), M.Neon, "Ball")
 end
 
+looks[6] = function(model, root, s) -- ledoborec
+	local red, white, snow, ice = C(198, 58, 54), C(250, 244, 230), C(246, 250, 255), C(130, 226, 255)
+	hull(model, root, s, 5, red, CREAM, PALE, M.SmoothPlastic)
+	add(model, root, V(1.3, 5.6, 7), CFrame.new(0, 1.2, -s.Z / 2 + 1.4) * CFrame.Angles(0.42, 0, 0), C(120, 136, 152), M.Metal) -- ocelova prid na led
+	add(model, root, V(1.5, 0.5, 7.2), CFrame.new(0, 3.9, -s.Z / 2 + 2.6) * CFrame.Angles(0.42, 0, 0), BRASS, M.Metal)
+	-- kajuta a mustek
+	add(model, root, V(13, 5.6, 9), CFrame.new(0, 2.6, 13), white, M.WoodPlanks)
+	add(model, root, V(13.8, 0.5, 9.8), CFrame.new(0, 5.6, 13), red)
+	add(model, root, V(11, 3.8, 7), CFrame.new(0, 7.7, 13), white, M.WoodPlanks)
+	for i = -1, 1 do
+		add(model, root, V(3, 1.9, 0.3), CFrame.new(i * 3.4, 8, 9.45), LAMP, M.Neon)
+		add(model, root, V(2.4, 1.9, 0.3), CFrame.new(i * 3.4, 8, 16.5), LAMP, M.Neon)
+		add(model, root, V(0.3, 1.9, 1.6), CFrame.new(5.5, 8, 13 + i * 2.2), LAMP, M.Neon)
+		add(model, root, V(0.3, 1.9, 1.6), CFrame.new(-5.5, 8, 13 + i * 2.2), LAMP, M.Neon)
+	end
+	add(model, root, V(2.4, 4, 0.3), CFrame.new(0, 1.8, 8.45), DARK, M.WoodPlanks)
+	add(model, root, V(0.3, 0.5, 0.5), CFrame.new(0.7, 1.8, 8.25) * FORE, BRASS, M.Metal, "Cylinder")
+	add(model, root, V(12.6, 0.5, 8.8), CFrame.new(0, 9.8, 12.8), red)
+	for i, at in { { -3.4, 11.4, 6, 5 }, { 2.6, 14, 7, 5.4 }, { 3.6, 10.8, 4.4, 3.4 }, { -3, 15, 5, 3.4 } } do -- snih na strese
+		add(model, root, V(at[3], 1 + i % 2 * 0.3, at[4]), CFrame.new(at[1], 10.1, at[2]), snow, nil, "Oval")
+	end
+	add(model, root, V(5, 3, 3), CFrame.new(0, 12, 14.8) * UP, C(34, 62, 92), M.Metal, "Cylinder")
+	add(model, root, V(1, 3.1, 3.1), CFrame.new(0, 12.8, 14.8) * UP, GOLD, M.Metal, "Cylinder")
+	add(model, root, V(0.5, 3.3, 3.3), CFrame.new(0, 14.4, 14.8) * UP, INK, M.Metal, "Cylinder")
+	add(model, root, V(8, 0.5, 0.5), CFrame.new(0, 13.6, 10.2) * UP, DARK, M.Wood, "Cylinder")
+	add(model, root, V(4.4, 0.35, 0.35), CFrame.new(0, 15.4, 10.2), DARK, M.Wood, "Cylinder")
+	add(model, root, V(3, 1.7, 0.15), CFrame.new(1.7, 16.7, 10.2), ice, M.SmoothPlastic)
+	lantern(model, root, -1.9, 14.6, 10.2)
+	for _, side in { -1, 1 } do
+		ring(model, root, CFrame.new(side * 6.6, 3.4, 13), 2.6, CORAL)
+		add(model, root, V(0.25, 0.45, 25), CFrame.new(side * (s.X / 2 + 0.12), 0.1, 5.6), ice, M.Neon)
+		for i = 0, 3 do
+			add(model, root, V(0.3, 1.7, 1.7), CFrame.new(side * (s.X / 2 + 0.04), 1.4, -3 + i * 5), BRASS, M.Metal, "Cylinder")
+			add(model, root, V(0.36, 1.2, 1.2), CFrame.new(side * (s.X / 2 + 0.06), 1.4, -3 + i * 5), LAMP, M.Neon, "Cylinder")
+		end
+		add(model, root, V(24, 0.3, 0.3), CFrame.new(side * (s.X / 2 - 0.4), 5.7, 6) * FORE, CREAM, M.SmoothPlastic, "Cylinder")
+		for i = 0, 4 do add(model, root, V(1.7, 0.3, 0.3), CFrame.new(side * (s.X / 2 - 0.4), 4.9, -6 + i * 6) * UP, CREAM, M.SmoothPlastic, "Cylinder") end
+		add(model, root, V(1.8, 1.5, 1.5), CFrame.new(side * 3.6, 11, 9.4) * FORE, BRASS, M.Metal, "Cylinder") -- svetlomety
+		add(model, root, V(0.3, 1.3, 1.3), CFrame.new(side * 3.6, 11, 8.4) * FORE, C(255, 246, 214), M.Neon, "Cylinder")
+	end
+	add(model, root, V(3.4, 1.6, 1.6), CFrame.new(0, 0.6, -10.5), ROPE, M.Fabric, "Cylinder") -- navijak kotvy
+	for _, side in { -1, 1 } do add(model, root, V(0.4, 2.2, 2.2), CFrame.new(side * 1.9, 0.6, -10.5), INK, M.Metal, "Cylinder") end
+end
+
 -- Vylepseni videt na clunu
 local function gear(model: Model, root: BasePart, tier: number, s: Vector3, fit: { [string]: number })
-	local back, edge, top = s.Z / 2, s.X / 2, ({ 0.8, 1.6, 2, 2.2, 3.6 })[tier] or 2
+	local back, edge, top = s.Z / 2, s.X / 2, ({ 0.8, 1.6, 2, 2.2, 3.6, 4 })[tier] or 2
 	for i = 1, fit.motor or 0 do -- mosazne vyfuky na zadi
 		local x = (i - ((fit.motor or 0) + 1) / 2) * 1.35
 		add(model, root, V(2.4, 0.8, 0.8), CFrame.new(x, -0.2, back + 0.8) * FORE, BRASS, M.Metal, "Cylinder")
@@ -200,6 +244,13 @@ local function gear(model: Model, root: BasePart, tier: number, s: Vector3, fit:
 			fire.Parent = nozzle
 		end
 	end end
+	local shield = fit.shield or 0
+	if shield > 0 then -- svitici koule v mosaznych obrucich
+		local big = 1.7 + shield * 0.35
+		add(model, root, V(3, 1.5, 1.5), CFrame.new(0, 0.9, -7) * UP, BRASS, M.Metal, "Cylinder")
+		add(model, root, V(big, big, big), CFrame.new(0, 2.5 + big / 2, -7), C(130, 226, 255), M.Neon, "Ball")
+		for i = 0, 2 do add(model, root, V(0.3, big + 0.6, big + 0.6), CFrame.new(0, 2.5 + big / 2, -7) * CFrame.Angles(0, i * math.pi / 3, 0), BRASS, M.Metal, "Cylinder").Transparency = 0.6 end
+	end
 	local magnet = fit.magnet or 0
 	if magnet > 0 then -- podkova na pridi
 		local k = 0.9 + magnet * 0.25

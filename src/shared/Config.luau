@@ -15,7 +15,7 @@ Config.RARITIES = {
 Config.HOME = { hour = 15.8, swell = 0.3, mood = { light = Color3.fromRGB(156, 162, 176), air = Color3.fromRGB(200, 225, 245), glow = Color3.fromRGB(106, 140, 170), haze = 1.2, fog = 0.28, water = Color3.fromRGB(8, 118, 158), clouds = Color3.fromRGB(255, 250, 244) } }
 
 -- Prstence more kolem ostrova. boat = nejnizsi clun, ktery tam doplave, hour = denni doba, boss = kdo tam honi, chase = jak rychle.
--- rebirth = po kolikatem rebirthu se more otevre, island = jeden velky ostrov (uhel a polomer), air = co poletuje vzduchem.
+-- rebirth = po kolikatem rebirthu se more otevre, island = jeden velky ostrov (uhel a polomer), air = co poletuje vzduchem, sky = polarni zare na obloze.
 -- Dalsi oblast = dalsi radek tady, jmena v NAMES, pripadne vajicko v EGGS. Mapa se podle toho postavi sama.
 Config.ZONES = {
 	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, hour = 15.2, swell = 0.55, boss = "King Croak", chase = 30, color = Color3.fromRGB(90, 220, 220),
@@ -28,6 +28,8 @@ Config.ZONES = {
 		mood = { light = Color3.fromRGB(168, 158, 224), air = Color3.fromRGB(92, 84, 170), glow = Color3.fromRGB(50, 40, 110), haze = 1.4, fog = 0.34, water = Color3.fromRGB(46, 62, 168), clouds = Color3.fromRGB(120, 110, 190) } },
 	{ name = "Ember Bay", inner = 1670, outer = 1990, boat = 5, rebirth = 1, mult = 130, slots = 40, hour = 17.5, swell = 0.95, boss = "Baron Magma", chase = 77, color = Color3.fromRGB(255, 120, 50), island = { angle = 62, size = 62 }, air = "embers",
 		mood = { light = Color3.fromRGB(206, 140, 150), air = Color3.fromRGB(255, 130, 120), glow = Color3.fromRGB(200, 70, 110), haze = 2.4, fog = 0.3, water = Color3.fromRGB(44, 40, 96), clouds = Color3.fromRGB(255, 176, 130) } },
+	{ name = "Frozen Fjord", inner = 2010, outer = 2330, boat = 6, rebirth = 2, mult = 360, slots = 44, hour = 19.4, swell = 0.65, boss = "Yeti Brr", chase = 90, color = Color3.fromRGB(150, 225, 255), island = { angle = 118, size = 60 }, air = "snow", sky = "aurora",
+		mood = { light = Color3.fromRGB(196, 212, 255), air = Color3.fromRGB(120, 176, 230), glow = Color3.fromRGB(60, 120, 190), haze = 1.8, fog = 0.3, water = Color3.fromRGB(40, 158, 206), clouds = Color3.fromRGB(130, 140, 210) } },
 }
 
 -- Zvuky z oficialnich knihoven zdarma v Roblox Creator Store. cut = po kolika vterinach zvuk utnout.
@@ -53,11 +55,12 @@ Config.NAMES = {
 	{ "Cloud Duckling", "Lighthouse Crab", "Lantern Jelly", "Mushroom Wizard", "Moonmist Wolf", "Lunar Moth" },
 	{ "Twinkle Starfish", "Astro Hamster", "Crystal Narwhal", "Galaxy Manta", "Comet Pegasus", "Aurora Dragon" },
 	{ "Cinder Snail", "Ember Newt", "Volcano Tortoise", "Magma Ram", "Obsidian Rhino", "Sunfire Lion" },
+	{ "Snowball Seal", "Mitten Penguin", "Frost Owl", "Crystal Mammoth", "Northlight Bear", "Winter Swan" },
 }
 
 -- ===== CLUNY: vsechno o nich je v teto tabulce =====
--- basket = kolik zviratek uveze, friends = sedadla pro kamarady, fit = vylepseni a cena kazde dalsi urovne v coinech.
--- Kazdy clun ma svoje vlastni urovne. Nastroje (net, turbo, radar, magnet) ma clun na urovni 1 zadarmo.
+-- basket = kolik zviratek uveze, friends = sedadla pro kamarady, rebirth = po kolikatem rebirthu se clun prodava, fit = vylepseni a cena kazde dalsi urovne v coinech.
+-- Kazdy clun ma svoje vlastni urovne. Nastroje (net, turbo, radar, magnet, shield) ma clun na urovni 1 zadarmo.
 -- Pravidlo: novy clun bez vylepseni musi byt rychlejsi a vetsi nez predchozi clun se vsemi vylepsenimi (hlida to test).
 Config.BOATS = {
 	{ name = "Raft", price = 0, speed = 36, basket = 4, friends = 0, size = Vector3.new(9, 3, 13),
@@ -70,9 +73,11 @@ Config.BOATS = {
 		fit = { motor = { 7500, 12000, 20000 }, basket = { 10000, 15000, 22000 }, net = { 7500, 12000 }, turbo = { 7500, 12000 }, radar = { 7500, 12000 } } },
 	{ name = "Star Ship", price = 300000, speed = 90, basket = 16, friends = 5, size = Vector3.new(16, 4, 36),
 		fit = { motor = { 36000, 60000, 96000 }, basket = { 48000, 72000, 110000 }, net = { 36000, 60000 }, turbo = { 36000, 60000 }, radar = { 36000, 60000 }, magnet = { 36000, 60000 } } },
+	{ name = "Icebreaker", rebirth = 1, price = 1000000, speed = 107, basket = 20, friends = 5, size = Vector3.new(18, 4, 38),
+		fit = { motor = { 120000, 200000, 320000 }, basket = { 160000, 240000, 360000, 480000 }, net = { 120000, 200000 }, turbo = { 120000, 200000 }, radar = { 120000, 200000 }, magnet = { 120000, 200000 }, shield = { 120000, 200000 } } },
 }
 -- Co vylepseni delaji. free = uroven, kterou ma novy clun zadarmo. steps = co je napsane v dilne u kazde urovne.
-Config.FIT_ORDER = { "motor", "basket", "net", "turbo", "radar", "magnet" }
+Config.FIT_ORDER = { "motor", "basket", "net", "turbo", "radar", "magnet", "shield" }
 Config.FIT = {
 	motor = { name = "Engine", free = 0, text = "Each level makes this boat 5% faster.", power = 0.05 },
 	basket = { name = "Basket", free = 0, text = "Each level makes room for 1 more creature." },
@@ -84,6 +89,8 @@ Config.FIT = {
 		steps = { "Finds up to 500 away", "Finds up to 750 away", "Finds up to 1000 away" } },
 	magnet = { name = "Magnet", free = 1, text = "Common creatures jump into your basket.", range = { 12, 18, 24 },
 		steps = { "Pulls from 12 away", "Pulls from 18 away", "Pulls from 24 away" } },
+	shield = { name = "Shield", free = 1, text = "Pushes a boss away. Ready again when you visit the dock.", time = { 3, 5, 7 },
+		steps = { "Slows the boss for 3s", "Slows the boss for 5s", "Slows the boss for 7s" } },
 }
 
 -- Vylepseni na ostrove, plati pro vsechny cluny.
@@ -123,6 +130,7 @@ Config.EGGS = {
 	{ name = "Misty Egg", price = 1800, mult = 14, color = Color3.fromRGB(150, 130, 230), pets = { "Misty Bunny", "Dusk Squirrel", "Lilac Bear", "Twilight Unicorn", "Moonlit Griffin", "Storm Phoenix" } },
 	{ name = "Starry Egg", price = 9000, mult = 45, color = Color3.fromRGB(255, 220, 110), pets = { "Comet Hedgehog", "Nebula Panda", "Starlight Kitten", "Cosmic Dragon", "Eclipse Griffin", "Galaxy Phoenix" } },
 	{ name = "Ember Egg", price = 40000, mult = 130, color = Color3.fromRGB(255, 120, 50), pets = { "Cinder Bunny", "Lava Squirrel", "Magma Bear", "Blaze Unicorn", "Sunfire Griffin", "Inferno Phoenix" } },
+	{ name = "Frost Egg", price = 160000, mult = 360, color = Color3.fromRGB(150, 215, 255), pets = { "Icicle Hedgehog", "Snowy Panda", "Glacier Kitten", "Blizzard Dragon", "Aurora Griffin", "Crystal Phoenix" } },
 }
 
 -- Bossove: v kazde oblasti jeden. Probudi ho chyceni vzacneho zviratka, honi jen toho, kdo ho chytil. Model boss_z1, boss_z2 ... v ReplicatedStorage.BossModels.
