@@ -137,7 +137,7 @@ for number = 1, #pens:GetChildren() do
 	local f = Instance.new("Model") f.Name = "Fence"
 	local function put(name, cf, collide)
 		local u = kit[name]:Clone()
-		u.Name, u.CFrame, u.CanCollide, u.CastShadow = name, base * cf * pivots[name]:Inverse(), collide == true, name ~= "rope" and name ~= "cap" and name ~= "foot" and name ~= "leaf" and name ~= "tuft" and name ~= "wrap" and name ~= "tallWrap"
+		u.Name, u.CFrame, u.CanCollide, u.CastShadow = name, base * cf * pivots[name]:Inverse(), collide == true, name ~= "rope" and name ~= "post" and name ~= "cap" and name ~= "foot" and name ~= "leaf" and name ~= "tuft" and name ~= "wrap" and name ~= "tallWrap"
 		u.Parent = f
 		return u
 	end

@@ -104,7 +104,7 @@ local function barrel(x, z, fill)
 	local w, f = {}, {}
 	for k = 0, 9 do local a = k * PI / 5 w[#w + 1] = block(V(0.86, 3.1, 0.4), CF(x, 1.55, z) * A(0, a, 0) * CF(0, 0, 1.18), vary(WOOD, 0.2)) end
 	w[#w + 1] = block(V(0.3, 2.3, 2.3), CF(x, 2.7, z) * UP, if fill then DARK else LIGHT, nil, CYL)
-	bake("Barrel", w, M.Wood, 40, true, true)
+	bake("Barrel", w, M.Wood, 40, true)
 	for _, y in { 0.7, 2.35 } do f[#f + 1] = block(V(0.28, 2.95, 2.95), CF(x, y, z) * UP, INK, nil, CYL) end
 	for _, p in f do p.CFrame, p.Material, p.Parent = base * p.CFrame, M.Metal, model end
 	for _, q in fill or {} do oval(V(1, 1, 1), CF(x + q[1], 3.1, z + q[2]), q[3]) end
@@ -120,14 +120,14 @@ local function shell(color)
 	local wall, tint = {}, color:Lerp(CREAM, 0.5)
 	for k = 0, 8 do local h = 11.6 wall[#wall + 1] = block(V(1.46, h, 0.3 + (k % 2) * 0.1), CF(-5.9 + k * 1.475, h / 2 + 0.4, 4.6), vary(tint, 0.1)) end
 	for _, y in { 0.9, 4.4, 11.6 } do wall[#wall + 1] = block(V(13.4, 0.5, 0.65), CF(0, y, 4.5), DARK) end
-	bake("Wall", wall, M.Wood, 20, true, true)
+	bake("Wall", wall, M.Wood, 20, true)
 	-- pult: ram, svisla prkna, konzolky a silna deska s hranou
 	local front = {}
 	for k = 0, 9 do front[#front + 1] = block(V(1.24, 3.3, 0.3 + (k % 2) * 0.12), CF(-5.85 + k * 1.3, 2.2, -4.5), vary(WOOD, 0.16)) end
 	for _, y in { 0.75, 3.7 } do front[#front + 1] = block(V(13.6, 0.5, 0.65), CF(0, y, -4.55), DARK) end
 	for _, x in { -6.6, 6.6 } do front[#front + 1] = block(V(0.4, 3.4, 3), CF(x, 2.2, -3), WOOD) end
 	for _, x in { -4.3, 0, 4.3 } do front[#front + 1] = block(V(0.5, 3.4, 0.75), CF(x, 2.2, -4.55), DARK) front[#front + 1] = block(V(0.5, 0.9, 0.9), CF(x, 3.7, -5) * A(PI / 4, 0, 0), DARK) end
-	local counter = bake("Counter", front, M.Wood, 20, true, true)
+	local counter = bake("Counter", front, M.Wood, 20, true)
 	local top = { block(V(15.4, 0.34, 4.6), CF(0, 4.32, -3.3), LIGHT), block(V(15, 0.3, 4.2), CF(0, 4.05, -3.3), DARK) }
 	for k = -1, 1 do top[#top + 1] = block(V(15.4, 0.04, 0.06), CF(0, 4.49, -3.3 + k * 1.15), DARK) end
 	bake("Top", top, M.Wood, 20, true, true)

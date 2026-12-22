@@ -50,14 +50,18 @@ local function part(parent, size, cf, color, mat, shape, collide)
 end
 local BALL, CYL, UP = Enum.PartType.Ball, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.pi / 2)
 local rng = Random.new(7)
-local function palm(parent, at)
-	local m = Instance.new("Model") m.Name = "Palm"
-	local cf = CFrame.new(at) * CFrame.Angles(0, rng:NextNumber() * 6.28, 0)
-	for i = 0, 3 do part(m, V(4.4, 1.9 - i * 0.2, 1.9 - i * 0.2), cf * CFrame.new(i * i * 0.35, 2 + i * 4, 0) * CFrame.Angles(0, 0, -i * 0.09) * UP, C(150, 105, 65), M.Wood, CYL, i == 0) end
-	for i = 1, 6 do part(m, V(1.8, 0.35, 8.5), cf * CFrame.new(3.4, 15.8, 0) * CFrame.Angles(0, i * math.pi / 3, 0) * CFrame.new(0, -0.9, -3.8) * CFrame.Angles(-0.38, 0, 0), C(70, 170 + i * 4, 75), M.Grass) end
+-- zelen se klonuje z predloh, ktere vymodeloval tools/build_plants.luau
+local Kit = game:GetService("ServerStorage").PlantKit
+local function plant(parent, name, at, scale, turn, flower)
+	local m = Kit[name]:Clone()
+	if scale ~= 1 then m:ScaleTo(scale) end
+	m:PivotTo(CFrame.new(at) * CFrame.Angles(0, turn or rng:NextNumber() * 6.283, 0))
+	local f = m:FindFirstChild("Flowers")
+	if f then if flower then f.Color = flower else f:Destroy() end end
 	m.Parent = parent
+	return m
 end
-
+local function palm(parent, at) return plant(parent, "Palm", at, rng:NextNumber(0.88, 1.15)) end
 local onlyTerrain = RaycastParams.new() onlyTerrain.FilterType, onlyTerrain.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { T }
 local function ground(x, z) -- jen teren, at se veci nestavi jedna na druhou
 	local hit = workspace:Raycast(V(x, 80, z), V(0, -120, 0), onlyTerrain)
@@ -68,9 +72,18 @@ local island = Instance.new("Folder") island.Name = "Island" island.Parent = wor
 local TOP = ground(60, 0)
 T:SetMaterialColor(M.Cobblestone, C(214, 194, 162)) T:SetMaterialColor(M.Ground, C(226, 190, 134))
 local PENS = { 145, 215, 100, 260, 55, 305 }
+-- kopecky za ohradami: vic oblych vrsku ruzne vysky, at nevypadaji jako pulky koule
+local HILLS = { { 122, 150, 1 }, { 238, 150, 1.05 }, { 77, 149, 0.95 }, { 283, 150, 1 }, { 160, 150, 0.62 }, { 200, 150, 0.66 } }
+for i, h in HILLS do
+	local a = math.rad(h[1])
+	local cf = CFrame.new(math.sin(a) * h[2], TOP, math.cos(a) * h[2]) * CFrame.Angles(0, a + (i % 2) * 0.5, 0)
+	for _, b in { { 0, 0, 34, 25.5 }, { 9, 2, 26, 20.5 }, { -9, -3, 24, 20 }, { 3, -8, 20, 17 } } do
+		T:FillBall((cf * CFrame.new(b[1] * h[3], -b[4] * h[3], b[2] * h[3])).Position, b[3] * h[3], M.Grass)
+	end
+end
 -- prebarvi travu na povrchu, vyska terenu se nezmeni
 do
-	local region = Region3.new(V(-200, 0, -200), V(200, 16, 200))
+	local region = Region3.new(V(-200, 0, -200), V(200, 24, 200))
 	local materials, amounts = T:ReadVoxels(region, 4)
 	local size = materials.Size
 	local function near(x, z, x1, z1, x2, z2)
@@ -80,26 +93,22 @@ do
 	end
 	for i = 1, size.X do for k = 1, size.Z do
 		local x, z = -200 + (i - 0.5) * 4, -200 + (k - 0.5) * 4
-		local mat = nil
-		if near(x, z, 0, 20, 0, 188) < 7.5 or near(x, z, 0, 0, 0, -104) < 5 then mat = M.Ground end
+		local mat = if math.noise(x / 24, z / 24, 3.3) > 0.12 then M.LeafyGrass else nil -- svetlejsi flicky v trave
+		local edge = math.noise(x / 9, z / 9, 7.7) * 2 -- cesty nemaji okraj podle pravitka
+		if near(x, z, 0, 20, 0, 188) + edge < 7.5 or near(x, z, 0, 0, 0, -104) + edge < 5 then mat = M.Ground end
 		for _, degrees in PENS do
 			local a = math.rad(degrees)
-			if near(x, z, 0, 8, math.sin(a) * 98, math.cos(a) * 98) < 5 then mat = M.Ground end
+			if near(x, z, 0, 8, math.sin(a) * 98, math.cos(a) * 98) + edge < 5 then mat = M.Ground end
 		end
-		if V(x, 0, z - 12).Magnitude < 35 then mat = M.Cobblestone end
+		if V(x, 0, z - 12).Magnitude + edge * 0.7 < 35 then mat = M.Cobblestone end
 		for _, degrees in PENS do -- svetlejsi trava v ohradach
 			local a = math.rad(degrees)
 			local dx, dz = x - math.sin(a) * 118, z - math.cos(a) * 118
 			if math.abs(dx * math.sin(a) + dz * math.cos(a)) < 20 and math.abs(dx * math.cos(a) - dz * math.sin(a)) < 23 then mat = M.LeafyGrass end
 		end
-		if mat then for j = 1, size.Y do if materials[i][j][k] == M.Grass or materials[i][j][k] == M.Sand then materials[i][j][k] = mat end end end
+		if mat then for j = 1, size.Y do if materials[i][j][k] == M.Grass or (materials[i][j][k] == M.Sand and mat ~= M.LeafyGrass) then materials[i][j][k] = mat end end end
 	end end
 	T:WriteVoxels(region, 4, materials, amounts)
-end
--- nizke kopecky za ohradami, at ostrov neni placka
-for _, degrees in { 122, 238, 77, 283, 160, 200 } do
-	local a = math.rad(degrees)
-	T:FillBall(V(math.sin(a) * 160, TOP - 18, math.cos(a) * 160), 24, M.Grass)
 end
 local spawnPad = Instance.new("SpawnLocation")
 spawnPad.Name, spawnPad.Size, spawnPad.CFrame, spawnPad.Anchored = "Spawn", V(12, 0.6, 12), CFrame.new(0, TOP + 0.1, 20), true
@@ -151,23 +160,11 @@ local function post(parent, x, z, turn, glow)
 	lantern(parent, cf * CFrame.new(0, 8, -2.6), glow)
 end
 local LEAF = { C(128, 206, 104), C(158, 222, 112), C(104, 186, 110) }
-local function bush(parent, x, z, big, flower)
-	local y = ground(x, z)
-	for i = 1, 3 do
-		local s = big * rng:NextNumber(0.75, 1.1)
-		oval(parent, V(s * 1.3, s, s * 1.2), CFrame.new(x + rng:NextNumber(-0.5, 0.5) * big, y + s * 0.25, z + rng:NextNumber(-0.5, 0.5) * big), LEAF[i], M.Grass)
-	end
-	if flower then for i = 1, 4 do
-		local a = i * 1.6 + rng:NextNumber()
-		part(parent, V(0.7, 0.7, 0.7), CFrame.new(x + math.cos(a) * big * 0.6, y + big * 0.55, z + math.sin(a) * big * 0.6), flower, M.SmoothPlastic, BALL)
-	end end
-end
+local function bush(parent, x, z, big, flower) plant(parent, "Bush" .. rng:NextInteger(1, 2), V(x, ground(x, z) - 0.2, z), big / 3.6, nil, flower) end
+local trees = 0
 local function tree(parent, x, z, tall)
-	local y = ground(x, z)
-	part(parent, V(tall, 1.8, 1.8), CFrame.new(x, y + tall / 2 - 0.5, z) * UP, C(132, 88, 54), M.Wood, CYL, true)
-	for i, o in { { 0, 0.15, 0, 11 }, { 3.6, -0.6, 1.5, 7.5 }, { -3.4, -0.4, -1.8, 8 } } do
-		oval(parent, V(o[4], o[4] * 0.8, o[4]), CFrame.new(x + o[1], y + tall + o[2], z + o[3]), LEAF[i], M.Grass).CastShadow = true
-	end
+	trees += 1
+	plant(parent, "Tree" .. ({ 1, 3, 2, 1, 2 })[trees % 5 + 1], V(x, ground(x, z) - 0.2, z), tall / 13)
 end
 local function bench(parent, x, z, turn)
 	local cf = CFrame.new(x, ground(x, z), z) * CFrame.Angles(0, turn, 0)
@@ -310,7 +307,7 @@ do
 	local FLOWERS = { C(255, 140, 160), C(255, 210, 90), C(250, 245, 255), C(190, 150, 255) }
 	local made = 0
 	for _ = 1, 400 do
-		if made >= 34 then break end
+		if made >= 44 then break end
 		local a, r = rng:NextNumber() * 6.283, rng:NextNumber(56, 164)
 		local x, z = math.sin(a) * r, math.cos(a) * r
 		local ok = math.abs(x) > 15 or z < 0
@@ -325,9 +322,47 @@ do
 		for _, degrees in { 77, 122, 238, 283 } do local sx, sz = spot(degrees, 111) if V(x - sx, 0, z - sz).Magnitude < 16 then ok = false end end
 		if ok then
 			made += 1
-			if made % 6 == 0 then tree(island, x, z, rng:NextNumber(11, 15)) else bush(island, x, z, rng:NextNumber(3, 5), if made % 2 == 0 then FLOWERS[made % 4 + 1] else nil) end
+			if made % 3 == 0 then tree(island, x, z, rng:NextNumber(11, 15)) else bush(island, x, z, rng:NextNumber(3, 5), if made % 2 == 0 then FLOWERS[made % 4 + 1] else nil) end
 		end
 	end
+end
+-- trsy travy, kytky a kameny; ptame se terenu, jestli je tam opravdu trava
+do
+	local green = Instance.new("Folder") green.Name = "Green"
+	local r2 = Random.new(21)
+	local FLOWERS = { C(255, 140, 160), C(255, 208, 92), C(250, 246, 255), C(196, 156, 255), C(255, 168, 110) }
+	local left = { Tuft = 170, Flowers = 44, Stone = 16 }
+	for _ = 1, 2500 do
+		local a, r = r2:NextNumber() * 6.283, 46 + 124 * math.sqrt(r2:NextNumber())
+		local x, z = math.sin(a) * r, math.cos(a) * r
+		local free = V(x - 5, 0, z + 121).Magnitude > 22 and V(x, 0, z - 12).Magnitude > 54
+		for _, degrees in PENS do
+			local b = math.rad(degrees)
+			local along, off = x * math.sin(b) + z * math.cos(b) - 118, x * math.cos(b) - z * math.sin(b)
+			if math.abs(along) < 22 and math.abs(off) < 25 then free = false end
+		end
+		for _, degrees in { 77, 122, 238, 283 } do local sx, sz = spot(degrees, 111) if V(x - sx, 0, z - sz).Magnitude < 13 then free = false end end
+		local hit = free and workspace:Raycast(V(x, 80, z), V(0, -120, 0), onlyTerrain)
+		if hit and (hit.Material == M.Grass or hit.Material == M.LeafyGrass) then
+			local kind = if left.Stone > 0 and r2:NextNumber() < 0.08 then "Stone" elseif left.Flowers > 0 and r2:NextNumber() < 0.24 then "Flowers" else "Tuft"
+			if left[kind] > 0 then
+				left[kind] -= 1
+				if kind == "Tuft" then -- vzdy maly hloucek
+					for k = 1, 2 do local at = hit.Position + V((k - 1) * 1.6, 0, r2:NextNumber(-1, 1)) plant(green, "Tuft" .. k, V(at.X, ground(at.X, at.Z), at.Z), r2:NextNumber(0.8, 1.35)) end left.Tuft -= 1
+				elseif kind == "Flowers" then plant(green, "Flowers", hit.Position, r2:NextNumber(0.85, 1.25), nil, FLOWERS[r2:NextInteger(1, 5)])
+				else plant(green, "Stone" .. r2:NextInteger(1, 2), hit.Position - V(0, 0.2, 0), r2:NextNumber(0.7, 1.25)) end
+			end
+		end
+	end
+	for i, h in HILLS do -- na kazdem kopecku skalka, strom a kytky
+		local a = math.rad(h[1])
+		local x, z = math.sin(a) * h[2], math.cos(a) * h[2]
+		plant(green, "Stone2", V(x + 5, ground(x + 5, z - 5) - 0.4, z - 5), 1.3 * h[3])
+		if i < 5 then plant(green, "Tree" .. ({ 3, 2, 1, 3 })[i], V(x - 3, ground(x - 3, z + 2) - 0.3, z + 2), 0.95) end
+		for k = 1, 3 do local q = k * 2.1 + i local fx, fz = x + math.cos(q) * 8 * h[3], z + math.sin(q) * 8 * h[3] plant(green, "Flowers", V(fx, ground(fx, fz), fz), 1.1, nil, FLOWERS[(i + k) % 5 + 1]) end
+	end
+	for _, d in green:GetDescendants() do if d:IsA("BasePart") and d.Size.Magnitude < 4 then d.CastShadow = false end end
+	green.Parent = island
 end
 cosy.Parent = island
 for i = 1, 20 do
