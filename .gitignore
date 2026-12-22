@@ -2,3 +2,4 @@ tools/shots/
 *.lock
 __pycache__/
 models/*.glb
+models/assets.json

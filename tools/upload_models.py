@@ -7,7 +7,7 @@ def api(**a):
     t="\n".join(c.get("text","") for c in s.call("open_cloud_invoke",**a)); print(t[:600]); return t
 def find(o,k):
     if isinstance(o,str):
-        try: o=json.loads(o)
+        try: o=json.JSONDecoder().raw_decode(o[o.index("{"):])[0]
         except Exception: return None
     if isinstance(o,dict):
         if k in o: return o[k]
@@ -19,8 +19,9 @@ def find(o,k):
 try:
     user=s.lua('return tostring(game:GetService("StudioService"):GetUserId())').strip()
     for slot in sys.argv[1:]:
+        slot,_,known=slot.partition("=")  # z1_r1=<cislo operace> jen dohleda uz odeslany model
         if slot in ids: print(slot,"uz je nahrany"); continue
-        t=api(method="POST",endpoint="/assets/v1/assets",body=json.dumps({"request":{"assetType":"Model","displayName":"Cluny "+slot,"description":"Sea creature model","creationContext":{"creator":{"userId":user}}}}),files=[{"name":"fileContent","path":str(ROOT/"models"/(slot+".glb"))}],scopes=["asset:read","asset:write"])
+        t=json.dumps({"operationId":known}) if known else api(method="POST",endpoint="/assets/v1/assets",body=json.dumps({"request":{"assetType":"Model","displayName":"Cluny "+slot,"description":"Sea creature model","creationContext":{"creator":{"userId":user}}}}),files=[{"name":"fileContent","path":str(ROOT/"models"/(slot+".glb"))}],scopes=["asset:read","asset:write"])
         op=find(t,"operationId") or (find(t,"path") or "").split("/")[-1]
         if not op: print("NEPROSLO",slot); break
         for _ in range(20):

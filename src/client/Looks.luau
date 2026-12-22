@@ -2,7 +2,7 @@
 -- Podoba zviratek a mazlicku: hotovy model z ReplicatedStorage.CreatureModels, jinak docasna postavicka.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
-local Looks = {}
+local Looks = { LIGHT = { 0.35, 0.45, 1.3, 2.4 } } -- sila svetla u zviratek podle oblasti
 
 function Looks.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType, material: Enum.Material?): Part
 	local p = Instance.new("Part")
@@ -43,6 +43,35 @@ function Looks.make(id: string, group: number, rarity: number): Model
 		end
 	end
 	return model
+end
+
+-- Svitici kruh na vode v barve vzacnosti. Jedna plocha misto mnoha dilku, aby to stacilo i telefonu.
+function Looks.ring(parent: Instance, position: Vector3, size: number, color: Color3): Part
+	local p = part(parent, Vector3.new(size, 0.1, size), CFrame.new(position), color, Enum.PartType.Block)
+	p.Name, p.Transparency = "Ring", 1
+	local gui = Instance.new("SurfaceGui")
+	gui.Face, gui.SizingMode, gui.PixelsPerStud, gui.LightInfluence, gui.Brightness = Enum.NormalId.Top, Enum.SurfaceGuiSizingMode.PixelsPerStud, 30, 0, 1.6
+	local round = Instance.new("Frame")
+	round.AnchorPoint, round.Position, round.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.86, 0.86)
+	round.BackgroundColor3, round.BackgroundTransparency = color, 0.82
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius, corner.Parent = UDim.new(0.5, 0), round
+	local stroke = Instance.new("UIStroke")
+	stroke.Color, stroke.Thickness, stroke.Parent = color, 13, round
+	round.Parent = gui
+	gui.Parent = p
+	return p
+end
+
+-- Mekke svetlo pred zviratkem, aby barvy nezanikly ve stinu ani v noci.
+function Looks.glow(model: Model, strength: number)
+	local root = model.PrimaryPart
+	if not root then return end
+	local spot = Instance.new("Attachment")
+	spot.Parent = root
+	spot.WorldPosition = (model:GetPivot() * CFrame.new(0, 5, -5.5)).Position
+	local light = Instance.new("PointLight")
+	light.Color, light.Range, light.Brightness, light.Shadows, light.Parent = Color3.fromRGB(255, 244, 228), 14, strength, false, spot
 end
 
 local function oval(parent: Instance, size: Vector3, cf: CFrame, color: Color3): Part

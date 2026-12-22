@@ -20,14 +20,19 @@ local folder = Instance.new("Folder")
 folder.Name = "MyCreatures"
 folder.Parent = workspace
 
+local SCALE = 1.3 -- aby byla zviratka z clunu dobre videt
+task.spawn(function() -- barvy stahnout predem, jinak by zviratka byla chvili hneda
+	game:GetService("ContentProvider"):PreloadAsync(ReplicatedStorage:WaitForChild("CreatureModels"):GetChildren())
+end)
 local function build(item: Item)
 	local r = Config.RARITIES[item.rarity]
 	local model = Looks.make(item.id, item.zone, item.rarity)
 	model.Name = item.id
+	model:ScaleTo(model:GetScale() * SCALE)
 	model:PivotTo(item.base)
 
-	local anchor = Looks.part(model, Vector3.new(0.25, 7 + item.rarity * 0.6, 7 + item.rarity * 0.6), CFrame.new(item.position.X, Config.WATER_Y + 0.35, item.position.Z) * CFrame.Angles(0, 0, math.pi / 2), r.color, Enum.PartType.Cylinder, Enum.Material.Neon)
-	anchor.Name, anchor.Transparency = "Ring", 0.35
+	Looks.glow(model, Looks.LIGHT[item.zone])
+	local anchor = Looks.ring(model, Vector3.new(item.position.X, Config.WATER_Y + 0.35, item.position.Z), 8.5 + item.rarity * 0.6, r.color)
 
 	local gui = Instance.new("BillboardGui")
 	gui.Size, gui.StudsOffset = UDim2.fromScale(13, 3.4), Vector3.new(0, 7.5, 0)
