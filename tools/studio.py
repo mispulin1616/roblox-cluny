@@ -16,7 +16,7 @@ class Studio:
         for _ in range(20):
             time.sleep(0.5)
             text = self.raw("list_roblox_studios", {})[0]["text"]
-            found = [s for s in json.loads(text)["studios"] if s["name"].startswith("Cluny")]
+            found = [s for s in json.loads(text)["studios"] if (s["name"] or "").startswith("Cluny")]
             if len(found) == 1: self.id = found[0]["id"]; return
         sys.exit("Nenasel jsem prave jedno okno Cluny: " + text)
     def write(self, d): self.p.stdin.write((json.dumps(d) + "\n").encode()); self.p.stdin.flush()
