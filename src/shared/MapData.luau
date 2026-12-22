@@ -17,6 +17,14 @@ for zone, z in Config.ZONES do
 			table.insert(rocks, { zone = zone, position = Vector3.new(x, 0, y), radius = size })
 		end
 	end
+	if z.island then -- velky ostrov, ktery je videt uz z dalky
+		local angle, radius = math.rad(z.island.angle), (z.inner + z.outer) / 2
+		local at = Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+		for i = #rocks, 1, -1 do
+			if rocks[i].zone == zone and (rocks[i].position - at).Magnitude < z.island.size + rocks[i].radius + 30 then table.remove(rocks, i) end
+		end
+		table.insert(rocks, { zone = zone, position = at, radius = z.island.size })
+	end
 end
 MapData.rocks = rocks
 

@@ -94,7 +94,7 @@ function handlers.catch(player, p, key)
 	if not zone or not rarity then return false, nil end
 	if not Boats.isDriving(player) then return false, "Get in your boat first." end
 	if #p.basket >= Economy.capacity(p.boat, gear(p, "basket")) then return false, "Your basket is full. Sail back to the dock!" end
-	if p.boat < Config.ZONES[zone].boat then return false, "You need a better boat here." end
+	if not Economy.open(zone, p.boat, p.rebirths) then return false, if p.boat < Config.ZONES[zone].boat then "You need a better boat here." else "This sea opens after a rebirth." end
 	if (flat(root.Position) - flat(creature.position)).Magnitude > Economy.catchRange(gear(p, "net")) + 14 then
 		return false, "Too far away. Sail closer!"
 	end
@@ -174,11 +174,15 @@ function handlers.rebirth(player, p, expected)
 	if expected ~= p.rebirths then return false, nil end
 	if not nearShop(player) then return false, "Rebirth is on the island." end
 	if #p.basket > 0 then return false, "Drop off your creatures at the dock first." end
+	if p.owned < #Config.BOATS then return false, `Get the {Config.BOATS[#Config.BOATS].name} first.` end
 	local price = Economy.rebirthPrice(p.rebirths)
 	if p.coins < price then return false, "You don't have enough coins yet." end
-	p.coins, p.pearls, p.boat, p.owned, p.fit, p.basket, p.extra = 0, 0, 1, 1, { {} }, {}, 0
+	p.coins, p.pearls, p.basket, p.extra = 0, 0, {}, 0
 	p.up = { luck = 0, pen = p.up.pen } -- mazlicci i velikost ohrady zustavaji
 	p.rebirths += 1
+	local first = Economy.voyage(p.rebirths).boat
+	p.boat, p.owned, p.fit = first, first, {}
+	for i = 1, first do p.fit[i] = {} end
 	Boats.remove(player)
 	push(player)
 	return true, "Rebirth! You now earn faster."
@@ -196,7 +200,7 @@ function handlers.hatch(player, p, egg)
 	p.pearls -= info.price
 	local id = Economy.petId(egg, Economy.roll(Economy.luck(p.up.luck, p.rebirths), random))
 	p.pets[id] = (p.pets[id] or 0) + 1
-	if Economy.total(p.placed) < Economy.penSlots(p.up.pen) then
+	if Economy.total(p.placed) < Economy.penSlots(p.up.pen, p.rebirths) then
 		p.placed[id] = (p.placed[id] or 0) + 1
 		Pens.show(player, p.placed)
 	end
@@ -206,7 +210,7 @@ end
 
 function handlers.place(player, p, id)
 	if not havePet(p, id) or (p.placed[id] or 0) >= p.pets[id] then return false, nil end
-	if Economy.total(p.placed) >= Economy.penSlots(p.up.pen) then return false, "Your pen is full." end
+	if Economy.total(p.placed) >= Economy.penSlots(p.up.pen, p.rebirths) then return false, "Your pen is full." end
 	p.placed[id] = (p.placed[id] or 0) + 1
 	Pens.show(player, p.placed)
 	push(player)
@@ -223,7 +227,7 @@ function handlers.take(player, p, id)
 end
 
 function handlers.best(player, p)
-	p.placed = Economy.best(p.pets, Economy.penSlots(p.up.pen))
+	p.placed = Economy.best(p.pets, Economy.penSlots(p.up.pen, p.rebirths))
 	Pens.show(player, p.placed)
 	push(player)
 	return true, "Your best pets are in the pen!"

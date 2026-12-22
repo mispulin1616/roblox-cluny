@@ -36,7 +36,7 @@ local function fill(saved: any): Profile
 	for _, key in { "luck", "pen" } do
 		p.up[key] = p.up[key] or 0
 	end
-	p.owned = math.clamp(p.owned, 1, #Config.BOATS)
+	p.owned = math.clamp(p.owned, Config.VOYAGES[math.clamp(p.rebirths + 1, 1, #Config.VOYAGES)].boat, #Config.BOATS)
 	p.boat = math.clamp(p.boat, 1, p.owned)
 	for i = 1, p.owned do p.fit[i] = p.fit[i] or {} end -- fit[i] = vylepseni i-teho clunu
 	return p

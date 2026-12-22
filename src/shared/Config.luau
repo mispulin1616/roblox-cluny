@@ -15,6 +15,7 @@ Config.RARITIES = {
 Config.HOME = { hour = 15.8, swell = 0.3, mood = { light = Color3.fromRGB(156, 162, 176), air = Color3.fromRGB(200, 225, 245), glow = Color3.fromRGB(106, 140, 170), haze = 1.2, fog = 0.28, water = Color3.fromRGB(8, 118, 158), clouds = Color3.fromRGB(255, 250, 244) } }
 
 -- Prstence more kolem ostrova. boat = nejnizsi clun, ktery tam doplave, hour = denni doba, boss = kdo tam honi, chase = jak rychle.
+-- rebirth = po kolikatem rebirthu se more otevre, island = jeden velky ostrov (uhel a polomer), air = co poletuje vzduchem.
 -- Dalsi oblast = dalsi radek tady, jmena v NAMES, pripadne vajicko v EGGS. Mapa se podle toho postavi sama.
 Config.ZONES = {
 	{ name = "Calm Lagoon", inner = 280, outer = 590, boat = 1, mult = 1, slots = 18, hour = 15.2, swell = 0.55, boss = "King Croak", chase = 30, color = Color3.fromRGB(90, 220, 220),
@@ -25,6 +26,8 @@ Config.ZONES = {
 		mood = { light = Color3.fromRGB(160, 146, 190), air = Color3.fromRGB(196, 178, 232), glow = Color3.fromRGB(130, 110, 190), haze = 2.4, fog = 0.4, water = Color3.fromRGB(56, 78, 146), clouds = Color3.fromRGB(214, 196, 240) } },
 	{ name = "Starry Ocean", inner = 1350, outer = 1650, boat = 4, mult = 45, slots = 36, hour = 21.5, swell = 1.05, boss = "Cosmo Shark", chase = 60, color = Color3.fromRGB(255, 220, 110),
 		mood = { light = Color3.fromRGB(168, 158, 224), air = Color3.fromRGB(92, 84, 170), glow = Color3.fromRGB(50, 40, 110), haze = 1.4, fog = 0.34, water = Color3.fromRGB(46, 62, 168), clouds = Color3.fromRGB(120, 110, 190) } },
+	{ name = "Ember Bay", inner = 1670, outer = 1990, boat = 5, rebirth = 1, mult = 130, slots = 40, hour = 17.5, swell = 0.95, boss = "Baron Magma", chase = 77, color = Color3.fromRGB(255, 120, 50), island = { angle = 62, size = 62 }, air = "embers",
+		mood = { light = Color3.fromRGB(206, 140, 150), air = Color3.fromRGB(255, 130, 120), glow = Color3.fromRGB(200, 70, 110), haze = 2.4, fog = 0.3, water = Color3.fromRGB(44, 40, 96), clouds = Color3.fromRGB(255, 176, 130) } },
 }
 
 -- Zvuky z oficialnich knihoven zdarma v Roblox Creator Store. cut = po kolika vterinach zvuk utnout.
@@ -49,6 +52,7 @@ Config.NAMES = {
 	{ "Bubblepuff", "Coralotl", "Pearl Mermaid", "Sir Seahorse", "Coral Stag", "Opal Nautilus" },
 	{ "Cloud Duckling", "Lighthouse Crab", "Lantern Jelly", "Mushroom Wizard", "Moonmist Wolf", "Lunar Moth" },
 	{ "Twinkle Starfish", "Astro Hamster", "Crystal Narwhal", "Galaxy Manta", "Comet Pegasus", "Aurora Dragon" },
+	{ "Cinder Snail", "Ember Newt", "Volcano Tortoise", "Magma Ram", "Obsidian Rhino", "Sunfire Lion" },
 }
 
 -- ===== CLUNY: vsechno o nich je v teto tabulce =====
@@ -90,8 +94,14 @@ Config.UPGRADES = {
 	pen = { name = "Bigger Pen", text = "Room for 1 more pet. You keep it after a rebirth.", base = 300, growth = 2.3 },
 }
 
-Config.REBIRTH_BASE = 1000000
-Config.REBIRTH_SCALE = 9 -- po kazdem rebirthu jsou lode a vylepseni drazsi, protoze mazlicci zustavaji
+-- Plavby: prvni radek je zacatek hry, dalsi po kazdem rebirthu. boat = s jakym clunem se zacina, scale = kolikrat je vsechno drazsi (mazlicci totiz zustavaji), price = cena dalsiho rebirthu.
+Config.VOYAGES = {
+	{ boat = 1, scale = 1, price = 1e6 },
+	{ boat = 3, scale = 15, price = 30e6 },
+	{ boat = 4, scale = 40, price = 160e6 },
+	{ boat = 5, scale = 110, price = 800e6 },
+}
+Config.VOYAGE_GROWTH = 2.5 -- po posledni radce uz jen tolikrat drazsi
 Config.REBIRTH_COINS = 0.5 -- +50 % perel i coinu navzdy za kazdy rebirth
 Config.REBIRTH_LUCK = 0.05
 Config.REBIRTH_LUCK_CAP = 10
@@ -112,9 +122,10 @@ Config.EGGS = {
 	{ name = "Coral Egg", price = 300, mult = 4, color = Color3.fromRGB(255, 130, 110), pets = { "Pebble Hedgehog", "Berry Panda", "Frost Kitten", "Ember Dragon", "Coral Griffin", "Sunset Phoenix" } },
 	{ name = "Misty Egg", price = 1800, mult = 14, color = Color3.fromRGB(150, 130, 230), pets = { "Misty Bunny", "Dusk Squirrel", "Lilac Bear", "Twilight Unicorn", "Moonlit Griffin", "Storm Phoenix" } },
 	{ name = "Starry Egg", price = 9000, mult = 45, color = Color3.fromRGB(255, 220, 110), pets = { "Comet Hedgehog", "Nebula Panda", "Starlight Kitten", "Cosmic Dragon", "Eclipse Griffin", "Galaxy Phoenix" } },
+	{ name = "Ember Egg", price = 40000, mult = 130, color = Color3.fromRGB(255, 120, 50), pets = { "Cinder Bunny", "Lava Squirrel", "Magma Bear", "Blaze Unicorn", "Sunfire Griffin", "Inferno Phoenix" } },
 }
 
--- Bossove: v kazde oblasti jeden. Probudi ho chyceni vzacneho zviratka, honi jen toho, kdo ho chytil. Model boss_z1 az boss_z4 v ReplicatedStorage.BossModels.
+-- Bossove: v kazde oblasti jeden. Probudi ho chyceni vzacneho zviratka, honi jen toho, kdo ho chytil. Model boss_z1, boss_z2 ... v ReplicatedStorage.BossModels.
 Config.BOSS = {
 	rarity = 3, -- od kolika hvezdicek boss zviratko hlida
 	boat = 2, -- dokud ma hrac v prvni plavbe jen vor, boss spi

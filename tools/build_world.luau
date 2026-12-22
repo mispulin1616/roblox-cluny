@@ -437,7 +437,8 @@ end
 
 -- ===== Ostruvky: kazda oblast ma svuj raz a par opravdovych mist =====
 local scenery = Instance.new("Folder") scenery.Name = "Scenery" scenery.Parent = workspace
-local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt }
+local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt, M.Asphalt }
+T:SetMaterialColor(M.Asphalt, C(78, 66, 72))
 local GOLD, BRASS, RED = C(255, 201, 60), C(214, 164, 72), C(240, 92, 74)
 local function on(r, x, z) -- bod na povrchu ostruvku
 	local px, pz = r.position.X + x * r.radius, r.position.Z + z * r.radius
@@ -451,6 +452,97 @@ end
 local function crystal(m, cf, h, color) oval(m, V(h * 0.26, h * 1.25, h * 0.26), cf * CFrame.new(0, h * 0.35, 0), color, M.Neon) for k = 1, 2 do oval(m, V(h * 0.16, h * 0.7, h * 0.16), cf * CFrame.Angles(0, k * 2.6, 0) * CFrame.new(h * 0.18, h * 0.16, 0) * CFrame.Angles(0, 0, -0.4), color:Lerp(C(30, 20, 60), 0.35), M.Neon) end end
 local function shroom(m, cf, h, color) part(m, V(h, h * 0.22, h * 0.22), cf * CFrame.new(0, h / 2, 0) * UP, CREAM, M.SmoothPlastic, CYL) oval(m, V(h * 1.05, h * 0.6, h * 1.05), cf * CFrame.new(0, h, 0), color) for k = 0, 3 do part(m, V(h * 0.16, h * 0.16, h * 0.16), cf * CFrame.new(math.cos(k * 1.6) * h * 0.33, h * 1.2, math.sin(k * 1.6) * h * 0.33), CREAM, M.Neon, BALL) end end
 local function coral(m, cf, h, color) for k = 0, 4 do part(m, V(h * (0.6 + k % 3 * 0.2), h * 0.14, h * 0.14), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * 0.35, 0) * UP, color, M.SmoothPlastic, CYL) part(m, V(h * 0.22, h * 0.22, h * 0.22), cf * CFrame.Angles(0, k * 1.257, 0) * CFrame.Angles(0, 0, -0.42) * CFrame.new(0, h * (0.66 + k % 3 * 0.1), 0), color:Lerp(CREAM, 0.45), M.SmoothPlastic, BALL) end end
+local function high(x, z) local hit = workspace:Raycast(V(x, 260, z), V(0, -300, 0), onlyTerrain) return if hit then hit.Position.Y else 0 end
+local HOT, LAVA, CRUST = C(255, 122, 32), C(255, 98, 24), C(58, 50, 56)
+-- sestiboky cedicovy sloup, jeden dil na mnoho mist
+local column
+do
+	local list = {}
+	for k = 0, 2 do local p = Instance.new("Part") p.Size, p.CFrame, p.Material, p.Color = V(4, 10, 4 * 0.57735), CFrame.Angles(0, k * math.pi / 3, 0), M.Slate, C(92, 84, 96) p.Parent = workspace list[k + 1] = p end
+	column = list[1]:UnionAsync({ list[2], list[3] }, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Automatic)
+	for _, p in list do p:Destroy() end
+	column.Anchored, column.CanTouch, column.CastShadow, column.UsePartColor, column.Name = true, false, true, true, "Column"
+end
+local function columns(m, cf, n, wide, tall, seed)
+	local order = Random.new(seed)
+	for q = -n, n do for s = -n, n do
+		local far = math.max(math.abs(q), math.abs(s), math.abs(q + s))
+		if far > n or order:NextNumber() < 0.12 * far then continue end
+		local c = column:Clone()
+		local h = tall * (1 - far / (n + 1) * 0.75) * order:NextNumber(0.8, 1.15) + 5
+		c.Size = V(wide * column.Size.X / 4 * 0.98, h, wide * column.Size.Z / 4 * 0.98)
+		local at = cf * CFrame.new((q + s / 2) * wide, 0, s * wide * 0.866)
+		c.CFrame = at * CFrame.new(0, high(at.X, at.Z) * 0.8 + h / 2 - 5, 0) * CFrame.Angles(0, math.pi / 6, 0)
+		c.Color = C(126, 112, 122):Lerp(C(80, 70, 84), order:NextNumber())
+		c.Parent = m
+	end end
+end
+local function fire(m, cf, smoke, size) -- jiskry a kour
+	local p = part(m, V(size, 1, size), cf, LAVA, M.Neon) p.Transparency = 1
+	local sparks = Instance.new("ParticleEmitter")
+	sparks.Texture, sparks.Rate, sparks.Lifetime, sparks.Speed, sparks.SpreadAngle = "rbxasset://textures/particles/sparkles_main.dds", 7, NumberRange.new(2, 4), NumberRange.new(size * 0.5, size * 1.2), Vector2.new(30, 30)
+	sparks.Size, sparks.LightEmission, sparks.Color, sparks.Acceleration = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.5 + size * 0.04), NumberSequenceKeypoint.new(1, 0) }), 1, ColorSequence.new(HOT, LAVA), V(1.5, -1, 0)
+	sparks.Parent = p
+	if smoke then
+		local s = Instance.new("ParticleEmitter")
+		s.Texture, s.Rate, s.Lifetime, s.Speed, s.SpreadAngle, s.RotSpeed, s.Rotation = "rbxasset://textures/particles/smoke_main.dds", 2.2, NumberRange.new(7, 10), NumberRange.new(size * 0.45, size * 0.6), Vector2.new(12, 12), NumberRange.new(-12, 12), NumberRange.new(0, 360)
+		s.Size, s.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, size * 0.8), NumberSequenceKeypoint.new(1, size * 2.6) }), NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, 0.45), NumberSequenceKeypoint.new(1, 1) })
+		s.Color, s.LightInfluence, s.Acceleration = ColorSequence.new(C(255, 150, 100), C(110, 88, 100)), 0.3, V(2, 0, 0)
+		s.Parent = p
+	end
+	return p
+end
+-- sopka z terenu: kuzel, krater s lavou a potoky lavy az do more
+local function volcano(m, r, tall, streams)
+	local x, z, wide = r.position.X, r.position.Z, r.radius
+	local mouth = wide * 0.2
+	for h = -8, tall, 3 do
+		local t = math.clamp(h / tall, 0, 1)
+		T:FillCylinder(CFrame.new(x, h, z), 6, mouth + (wide - mouth) * (1 - t) ^ 1.7, M.Asphalt)
+	end
+	for k = 0, 10 do -- hrebeny od krateru k mori, at to neni kuzel ze soustruhu
+		local a = k * 0.571 + wide
+		for q = 0, 22 do
+			local t = q / 25
+			a += math.noise(q * 0.35, k * 3.7, wide) * 0.05
+			local d = mouth + (wide - mouth) * (1 - t) ^ 1.7
+			T:FillBall(V(x + math.cos(a) * d * 0.97, tall * t - 1, z + math.sin(a) * d * 0.97), math.max(wide * (0.1 - t * 0.05), 2.2), M.Asphalt)
+		end
+	end
+	T:FillBall(V(x, tall + mouth * 0.35, z), mouth * 0.95, M.Air)
+	local pool = part(m, V(1, mouth * 2, mouth * 2), CFrame.new(x, tall - mouth * 0.22, z) * UP, LAVA, M.Neon, CYL)
+	local light = Instance.new("PointLight") light.Color, light.Range, light.Brightness, light.Parent = LAVA, 60, 2, pool
+	fire(m, CFrame.new(x, tall + 1, z), true, mouth * 1.1)
+	local wander = Random.new(math.floor(wide * 100))
+	for s = 1, streams do
+		local a, last = s / streams * 6.283 + wander:NextNumber(-0.4, 0.4), nil
+		local list, path = {}, {}
+		local bend = wander:NextNumber(0, 50)
+		for i = 0, 90 do
+			local q = i / 90
+			local d = mouth * 0.8 + (wide * 1.12 - mouth * 0.8) * q
+			local turn = a + math.noise(q * 3.2, bend, 1.7) * 0.5 * q
+			local px, pz = x + math.cos(turn) * d, z + math.sin(turn) * d
+			local w = wide * (0.05 + 0.045 * q) + 0.5
+			path[#path + 1] = { px, pz, w }
+			if i % 3 == 0 then T:FillBall(V(px, math.max(high(px, pz), 0) - w * 0.7, pz), w * (1.15 - 0.35 * q), M.CrackedLava) end -- chladnouci kraje
+		end
+		task.wait(0.15) -- teren se musi prepocitat, jinak lava zustane pod nim
+		for i, s in path do -- zhava lava navrchu
+			local at, w = V(s[1], math.max(high(s[1], s[2]), 0), s[2]), s[3]
+			if not last then last = at
+			elseif (at - last).Magnitude > w * 1.1 or i == #path then
+				local long = (at - last).Magnitude
+				list[#list + 1] = part(m, V(long + w * 0.6, w, w), CFrame.lookAt((last + at) / 2 - V(0, w * 0.1, 0), at) * CFrame.Angles(0, math.pi / 2, 0), LAVA, M.Neon, CYL)
+				last = at
+			end
+		end
+		local first = table.remove(list, 1)
+		local river = first:UnionAsync(list, Enum.CollisionFidelity.Box, Enum.RenderFidelity.Automatic)
+		first:Destroy() for _, p in list do p:Destroy() end
+		river.Name, river.Anchored, river.CanCollide, river.CanTouch, river.CastShadow, river.Parent = "Lava", true, false, false, false, m
+	end
+end
 local places = {
 	{ -- laguna: palmy, poklad, chatka na kulech, tabor
 		function(m, r) chest(m, on(r, 0.3, 0.15) * CFrame.Angles(0, 2, 0)) part(m, V(0.3, 5, 0.3), on(r, 0.05, 0.42) * CFrame.new(0, 2.4, 0), DARK, M.Wood) part(m, V(2.4, 1.6, 0.12), on(r, 0.05, 0.42) * CFrame.new(1.2, 4.2, 0), RED, M.SmoothPlastic) end,
@@ -505,19 +597,59 @@ local places = {
 			local veil = part(m, V(0.3, 20, 20), cf * CFrame.Angles(0, math.pi / 2, 0), C(150, 200, 255), M.Neon, CYL) veil.Transparency = 0.72
 		end,
 	},
+	{ -- lava: male sopky, cedicove schody, oblouk s lavopadem
+		function(m, r) volcano(m, r, r.radius * 1.15, 3) end,
+		function(m, r) columns(m, CFrame.new(r.position) * CFrame.Angles(0, r.radius, 0), 3, 5.2, r.radius * 1.1, r.radius) fire(m, on(r, 0.7, 0.5), false, 3) end,
+		function(m, r)
+			-- brana ze sloupu, pres kterou preteka lava; celem k domacimu ostrovu
+			local cf = CFrame.lookAt(r.position, V(0, 0, 0))
+			local h, wide = r.radius * 1.5, r.radius * 0.62
+			local function pillar(at, tall, w, k)
+				local c = column:Clone() c.Size, c.CFrame, c.Color, c.Parent = V(w, tall, w * 0.866), at, C(126, 112, 122):Lerp(C(80, 70, 84), k % 3 / 2), m
+			end
+			for _, side in { -1, 1 } do for k = 0, 5 do
+				local tall = h * ({ 1.12, 0.9, 1, 0.62, 0.72, 0.45 })[k + 1] + 4
+				pillar(cf * CFrame.new(side * (wide + ({ 0, 4.4, 0.4, 5.4, 2.6, 8 })[k + 1]), tall / 2 - 3, ({ 0, 1.6, 4.6, -3.2, -4.6, 0.6 })[k + 1]) * CFrame.Angles(0, k, side * -0.04), tall, 5.4, k)
+			end end
+			for k = 0, 2 do pillar(cf * CFrame.new(0, h * 0.86 + (if k == 1 then 3.6 else 0), k * 4.2 - 3.2) * CFrame.Angles(0, 0, math.pi / 2 + (k - 1) * 0.05), wide * 2 + 7, 4.8, k) end
+			for k = -1, 1 do local fall = part(m, V(2.6, h * 0.92 - math.abs(k) * 3, 0.8), cf * CFrame.new(k * 2.3, h * 0.48 - math.abs(k) * 1.5, -6 - 0.15 * k), if k == 0 then HOT else LAVA, M.Neon) fall.Transparency = 0.05 end
+			local spot = cf * CFrame.new(0, 0, -9) local pool = cf * CFrame.new(0, high(spot.X, spot.Z) - 0.6, -7) oval(m, V(15, 3.4, 12), pool * CFrame.new(0, 0.2, 0), CRUST, M.Slate) oval(m, V(12, 2.8, 9), pool * CFrame.new(0, 1.2, 0), LAVA, M.Neon)
+			fire(m, on(r, 0, 0) * CFrame.new(0, 3, 0), false, 6)
+		end,
+	},
 }
+local ROCK_BASE = { C(214, 178, 128), C(104, 102, 122), C(74, 68, 96), C(58, 50, 56) }
+local function shard(m, cf, h) -- trs obsidianu, u paty zhne
+	oval(m, V(h * 0.9, h * 0.16, h * 0.8), cf, LAVA, M.Neon)
+	for k = 0, 3 do
+		local tall = h * (if k == 0 then 1.15 else 0.45 + k * 0.12)
+		local c = column:Clone()
+		c.Size, c.Material, c.Color, c.Reflectance = V(h * 0.26, tall, h * 0.24), M.Glass, C(52, 42, 58), 0.08
+		c.CFrame = cf * (if k == 0 then CFrame.Angles(0.12, 0, 0.1) else CFrame.Angles(0, k * 2.09, 0) * CFrame.new(h * 0.16, 0, 0) * CFrame.Angles(0, 0, -0.45)) * CFrame.new(0, tall * 0.42, 0)
+		c.Parent = m
+	end
+end
 local order = {}
 for _, r in MapData.rocks do
-	T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone] or M.Slate)
 	local m = Instance.new("Model") m.Name = "Rock_" .. r.zone
+	if r.radius > 40 then -- velky ostrov
+		m.Parent = scenery
+		volcano(m, r, r.radius * 1.5, 6)
+		for k = 0, 5 do local a = k * 1.047 + 0.45 columns(m, CFrame.new(r.position + V(math.cos(a), 0, math.sin(a)) * r.radius * 0.98) * CFrame.Angles(0, a, 0), 2, 5.4, 12 + k % 3 * 6, k + 1) end
+		continue
+	end
+	T:FillBall(r.position + V(0, -4, 0), r.radius, ROCK[r.zone] or M.Slate)
 	if r.zone == 1 then T:FillBall(r.position, r.radius * 0.85, M.Grass) T:FillCylinder(CFrame.new(r.position.X, -2, r.position.Z), 5, r.radius + 5, M.Sand) end
 	m.Parent = scenery
 	order[r.zone] = (order[r.zone] or -1) + 1
 	local n = order[r.zone]
 	local kinds = places[r.zone] or {}
-	if r.zone > 1 and n % 4 > 0 and n % 4 < 3 and kinds[n % 4 + 1] then -- skalni zaklad, at stavba nevisi ve vzduchu ani pri hrube kresbe terenu
+	if r.zone > 1 and r.zone ~= 5 and n % 4 > 0 and n % 4 < 3 and kinds[n % 4 + 1] then -- skalni zaklad, at stavba nevisi ve vzduchu ani pri hrube kresbe terenu
 		local wide = math.min(r.radius * 1.3, 24)
-		oval(m, V(wide, 11, wide), on(r, 0, 0) * CFrame.new(0, -4.4, 0), ({ C(214, 178, 128), C(104, 102, 122), C(74, 68, 96) })[r.zone - 1] or C(90, 90, 100), if r.zone == 2 then M.Sandstone else M.Slate)
+		oval(m, V(wide, 11, wide), on(r, 0, 0) * CFrame.new(0, -4.4, 0), ROCK_BASE[r.zone - 1] or C(90, 90, 100), if r.zone == 2 then M.Sandstone else M.Slate)
+	end
+	if r.zone == 5 and not kinds[n % 4 + 1] then -- holy ostruvek popraskany zarem
+		for k = 0, 4 do for q = 1, 7 do local a = k * 1.257 + math.noise(q * 0.4, k * 5.1, n) * 0.9 local at = on(r, math.cos(a) * q * 0.14, math.sin(a) * q * 0.14).Position T:FillBall(at - V(0, 1.6, 0), 2.6, M.CrackedLava) end end
 	end
 	if kinds[n % 4 + 1] then kinds[n % 4 + 1](m, r) end -- kazdy ctvrty ostruvek je jen priroda
 	for k = 1, 3 do -- drobnosti okolo
@@ -526,6 +658,7 @@ for _, r in MapData.rocks do
 		if r.zone == 1 then bush(m, cf.X, cf.Z, 2.6, if k == 1 then C(255, 150, 170) else nil)
 		elseif r.zone == 2 then coral(m, cf, 6 + k * 1.5, ({ C(255, 110, 130), C(255, 165, 80), C(190, 120, 230) })[(k + n) % 3 + 1])
 		elseif r.zone == 3 then shroom(m, cf, 2.4 + k * 0.6, C(120, 170, 235))
+		elseif r.zone == 5 then if n % 4 ~= 2 then shard(m, cf * CFrame.Angles(math.cos(a) * 0.35, a, math.sin(a) * 0.35), 6 + k * 2) end
 		else crystal(m, cf * CFrame.Angles(0.2, a, 0.2), 5 + k * 1.5, if k % 2 == 0 then C(196, 104, 28) else C(64, 84, 190)) end
 	end
 	if r.zone == 1 then
@@ -552,6 +685,10 @@ do
 		elseif zone == 3 then -- plovouci lampiony
 			part(m, V(0.4, 4, 4), cf * CFrame.new(0, 0.4, 0) * UP, DARK, M.Wood, CYL) part(m, V(2, 2.6, 2), cf * CFrame.new(0, 1.9, 0), if i % 2 == 0 then C(255, 206, 130) else C(190, 170, 255), M.Neon).Transparency = 0.1
 			part(m, V(2.5, 0.3, 2.5), cf * CFrame.new(0, 3.3, 0), INK, M.SmoothPlastic)
+		elseif zone == 5 then -- plovouci kusy chladnouci lavy
+			local s = 5 + i % 3 * 1.5
+			oval(m, V(s * 1.04, 1.1, s * 0.84), cf * CFrame.new(0, 0.25, 0), LAVA, M.Neon)
+			for k = 0, 3 do oval(m, V(s * 0.5, 1.5, s * 0.42), cf * CFrame.Angles(0, k * 1.57 + i, 0) * CFrame.new(s * 0.25, 0.5, 0), C(62, 54, 60), M.Slate) end
 		else -- ledove kry a hvezdny prach
 			oval(m, V(7, 2, 5), cf * CFrame.new(0, 0.2, 0), C(214, 232, 255)) if i % 2 == 0 then crystal(m, cf * CFrame.new(0.6, 0.6, 0) * CFrame.Angles(0.15, 0, 0.1), 5, C(36, 100, 190)) end
 		end

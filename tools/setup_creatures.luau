@@ -30,6 +30,13 @@ local CREATURES = {
 	boss_z2 = { name = "Captain Inky", size = Vector3.new(12.0, 11.597, 10.859), center = Vector3.new(0.405, 5.391, 0.319) },
 	boss_z3 = { name = "Lanternjaw", size = Vector3.new(10.976, 9.001, 12.0), center = Vector3.new(0.001, 4.273, 1.067) },
 	boss_z4 = { name = "Cosmo Shark", size = Vector3.new(9.634, 7.299, 12.0), center = Vector3.new(0.011, 3.143, 2.057) },
+	z5_r1 = { name = "Cinder Snail", size = Vector3.new(3.107, 4.0, 3.91), center = Vector3.new(0.153, 1.965, -0.195) },
+	z5_r2 = { name = "Ember Newt", size = Vector3.new(3.432, 2.746, 4.3), center = Vector3.new(0.009, 1.396, 0.074) },
+	z5_r3 = { name = "Volcano Tortoise", size = Vector3.new(3.775, 4.8, 4.531), center = Vector3.new(-0.154, 2.251, -0.221) },
+	z5_r4 = { name = "Magma Ram", size = Vector3.new(4.06, 5.2, 5.113), center = Vector3.new(-0.113, 2.631, -0.249) },
+	z5_r5 = { name = "Obsidian Rhino", size = Vector3.new(4.35, 4.119, 5.7), center = Vector3.new(-0.211, 1.988, 0.135) },
+	z5_r6 = { name = "Sunfire Lion", size = Vector3.new(5.137, 6.0, 5.293), center = Vector3.new(-0.042, 3.002, 0.008) },
+	boss_z5 = { name = "Baron Magma", size = Vector3.new(11.204, 13.0, 8.443), center = Vector3.new(0.427, 5.552, 0.271) },
 	pet1a = { name = "Clover Bunny", size = Vector3.new(1.68, 3.0, 2.169), center = Vector3.new(-0.001, 1.483, 0.187) },
 	pet1b = { name = "Pebble Hedgehog", size = Vector3.new(2.297, 1.938, 3.0), center = Vector3.new(-0.024, 0.96, 0.027) },
 	pet2a = { name = "Acorn Squirrel", size = Vector3.new(3.2, 2.994, 2.566), center = Vector3.new(-0.059, 1.492, 0.296) },
@@ -48,6 +55,8 @@ local function library(name)
 	folder.Parent = RS
 	return folder
 end
+-- nahrane modely prijdou jako balicky; odpojit hned, jinak Studio pri kazde zmene vyhodi okno o balickach
+for _, d in workspace:GetDescendants() do if d:IsA("PackageLink") then d:Destroy() end end
 for slot, info in CREATURES do
 	local found = workspace:FindFirstChild(slot, true)
 	local mesh = found and (found:IsA("MeshPart") and found or found:FindFirstChildWhichIsA("MeshPart", true))
@@ -78,11 +87,11 @@ end
 local kit = RS:FindFirstChild("PetKit")
 if kit then
 	local C = Color3.fromRGB
-	local BIRD = { false, C(255, 120, 150), C(140, 110, 255), C(90, 190, 255) } -- duhovy fenix potrebuje silnejsi nadech
-	local TINT = { false, C(255, 176, 160), C(176, 160, 255), C(150, 172, 255) }
+	local BIRD = { false, C(255, 120, 150), C(140, 110, 255), C(90, 190, 255), C(255, 110, 50) } -- duhovy fenix potrebuje silnejsi nadech
+	local TINT = { false, C(255, 176, 160), C(176, 160, 255), C(150, 172, 255), C(255, 150, 96) }
 	local pets = library("PetModels")
 	pets:ClearAllChildren()
-	for egg = 1, 4 do
+	for egg = 1, #TINT do
 		for rarity = 1, 6 do
 			local source = kit:FindFirstChild("pet" .. rarity .. (if rarity > 4 then "" elseif egg % 2 == 1 then "a" else "b"))
 			if not source then continue end
@@ -96,10 +105,10 @@ if kit then
 				coat.Color = tint
 				coat.Parent = body
 			end
-			if egg == 4 then
+			if egg >= 4 then
 				local stars = Instance.new("ParticleEmitter")
 				stars.Texture, stars.Rate, stars.Lifetime, stars.Speed = "rbxasset://textures/particles/sparkles_main.dds", 3, NumberRange.new(0.8, 1.4), NumberRange.new(0.3, 0.8)
-				stars.Size, stars.LightEmission, stars.Color = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }), 1, ColorSequence.new(C(255, 232, 150))
+				stars.Size, stars.LightEmission, stars.Color = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }), 1, ColorSequence.new(if egg == 5 then C(255, 130, 50) else C(255, 232, 150))
 				stars.Parent = body
 			end
 			model.Parent = pets

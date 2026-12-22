@@ -54,8 +54,15 @@ function Economy.value(zone: number, rarity: number, multiplier: number): number
 end
 
 -- Ceny v coinech rostou s kazdym rebirthem.
+-- Radek z Config.VOYAGES a o kolik rebirthu uz je hrac za poslednim z nich.
+function Economy.voyage(rebirths: number): (typeof(Config.VOYAGES[1]), number)
+	local n = math.min(rebirths + 1, #Config.VOYAGES)
+	return Config.VOYAGES[n], rebirths + 1 - n
+end
+
 function Economy.scale(rebirths: number): number
-	return 1 + Config.REBIRTH_SCALE * rebirths
+	local voyage, extra = Economy.voyage(rebirths)
+	return math.floor(voyage.scale * Config.VOYAGE_GROWTH ^ extra + 0.5)
 end
 
 function Economy.boatPrice(tier: number, rebirths: number): number
@@ -68,7 +75,8 @@ function Economy.upgradePrice(key: string, level: number, rebirths: number): num
 end
 
 function Economy.rebirthPrice(rebirths: number): number
-	return Config.REBIRTH_BASE * Economy.scale(rebirths) * (1 + 0.5 * rebirths)
+	local voyage, extra = Economy.voyage(rebirths)
+	return math.floor(voyage.price * Config.VOYAGE_GROWTH ^ extra + 0.5)
 end
 
 function Economy.petId(egg: number, rarity: number): string
@@ -94,8 +102,8 @@ function Economy.petSell(id: string): number
 	return if egg then math.floor(Config.EGGS[egg].price * Config.PET_SELL) else 0
 end
 
-function Economy.penSlots(level: number): number
-	return Config.PEN_SLOTS + level
+function Economy.penSlots(level: number, rebirths: number): number
+	return Config.PEN_SLOTS + level + math.min(rebirths, #Config.VOYAGES - 1)
 end
 
 function Economy.total(t: { [string]: number }): number
@@ -172,10 +180,16 @@ function Economy.hold(rarity: number, level: number): number
 	return Config.RARITIES[rarity].hold * (1 - (Config.FIT.net.quick[level] or 0))
 end
 
-function Economy.maxRadius(boat: number): number
+-- Smi hrac do tohohle more?
+function Economy.open(zone: number, boat: number, rebirths: number): boolean
+	local z = Config.ZONES[zone]
+	return boat >= z.boat and rebirths >= (z.rebirth or 0)
+end
+
+function Economy.maxRadius(boat: number, rebirths: number): number
 	local radius = 0
-	for _, z in Config.ZONES do
-		if boat >= z.boat then
+	for i, z in Config.ZONES do
+		if Economy.open(i, boat, rebirths) then
 			radius = z.outer
 		end
 	end
@@ -191,13 +205,16 @@ function Economy.zoneAt(radius: number): number?
 	return nil
 end
 
+local function trim(value: number, unit: string): string
+	return (string.gsub(string.format("%.1f", value), "%.0$", "")) .. unit
+end
 function Economy.short(n: number): string
 	if n >= 1e9 then
-		return string.format("%.1fB", n / 1e9)
+		return trim(n / 1e9, "B")
 	elseif n >= 1e6 then
-		return string.format("%.1fM", n / 1e6)
+		return trim(n / 1e6, "M")
 	elseif n >= 1e4 then
-		return string.format("%.1fK", n / 1e3)
+		return trim(n / 1e3, "K")
 	end
 	return tostring(math.floor(n))
 end

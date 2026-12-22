@@ -14,6 +14,7 @@ local Pets = require(script.Parent:WaitForChild("Pets"))
 local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Water = require(script.Parent:WaitForChild("Water"))
+local Air = require(script.Parent:WaitForChild("Air"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -71,7 +72,7 @@ Hud.call = function(name, argument) task.spawn(call, name, argument) end
 Drive.blocked = function(limit)
 	for _, z in Config.ZONES do
 		if z.inner >= limit then
-			Hud.toast(`Next: {z.name}\nYou need: {Config.BOATS[z.boat].name}`, z.color)
+			Hud.toast(`Next: {z.name}\nYou need: {if state.boat < z.boat then Config.BOATS[z.boat].name else "a rebirth"}`, z.color)
 			return
 		end
 	end
@@ -83,7 +84,7 @@ StateEvent.OnClientEvent:Connect(function(s)
 	Hud.setState(s)
 	Drive.setState(s)
 	Creatures.setNet(s.up.net)
-	Creatures.setTools(s.up.radar, s.up.magnet, s.boat)
+	Creatures.setTools(s.up.radar, s.up.magnet, s.boat, s.rebirths)
 end)
 SpawnEvent.OnClientEvent:Connect(Creatures.update)
 NoticeEvent.OnClientEvent:Connect(function(kind, data)
@@ -145,6 +146,7 @@ end)
 Hud.start()
 Sounds.start()
 Creatures.start()
+Air.start()
 Pets.start()
 task.spawn(Bosses.start)
 task.spawn(Water.start)
@@ -237,6 +239,7 @@ task.spawn(function()
 				lastZone = zone
 				if zone > 0 then Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color) end
 				Mood.apply(zone, 3)
+				Air.set(zone)
 			end
 		end
 	end

@@ -9,17 +9,17 @@ SP=[((num("outer",l)**2-num("inner",l)**2)*3.14/num("slots",l))**.5*1.05 for l i
 B=[dict(price=num("price",m[0]),speed=num("speed",m[0]),basket=num("basket",m[0]),fit={k:[float(x) for x in v.split(",")] for k,v in re.findall(r"(\w+) = \{ ([\d, ]+) \}",m[1])}) for m in re.finditer(r"\{ name[^\n]*\n\t\tfit = \{(.*)\} \},",T[T.index("Config.BOATS = {"):T.index("Config.FIT_ORDER")])]
 U={m[1]:(float(m[2]),float(m[3])) for m in re.finditer(r"(luck|pen) = \{ name.*?base = (\d+), growth = ([\d.]+)",T)}
 EGG=[(num("price",l),num("mult",l)) for l in block("EGGS") if "price" in l]; RATE=[float(x) for x in re.search(r"PET_RATES = \{ ([^}]+) \}",T)[1].split(",")]
-G=lambda k: num("Config."+k,T); REB,SCALE,SHARE=G("REBIRTH_BASE"),G("REBIRTH_SCALE"),G("CATCH_SHARE")
+G=lambda k: num("Config."+k,T); SHARE=G("CATCH_SHARE"); VO=[(int(num("boat",l)),num("scale",l),float(re.search(r"price = ([\de.]+)",l)[1])) for l in block("VOYAGES") if "scale" in l]; ZR=[int(m[1]) if (m:=re.search(r"rebirth = (\d+)",l)) else 0 for l in Z]
 def run(seed,n):
     r=random.Random(seed);t=0;pets=[];seen=set();pen=0;out=[]
     for reb in range(n):
-        k0=1+SCALE*reb;need=REB*k0*(1+.5*reb);b=0;fit={};u={'luck':0,'pen':pen};c=p=0;log={};t0=t
+        first,k0,need=VO[min(reb,len(VO)-1)];b=first-1;fit={};u={'luck':0,'pen':pen};c=p=0;log={};t0=t
         while True:
             g=lambda k: fit.get(k,0)
-            z=max(i for i,q in enumerate(ZB) if b+1>=q);sp=B[b]["speed"]*(1+.05*g('motor'));cap=int(B[b]["basket"]+g('basket'));L=1+.1*u['luck']+.05*reb
+            z=max(i for i,q in enumerate(ZB) if b+1>=q and reb>=ZR[i]);sp=B[b]["speed"]*(1+.05*g('motor'));cap=int(B[b]["basket"]+g('basket'));L=1+.1*u['luck']+.05*reb
             w=[a*(1+(L-1)*f) for a,f in zip(W,F)];m=1+.5*reb
             dt=2*(D[z]-250)/sp+cap*(SP[z]/sp+3-.12*g('net'))+25
-            t+=dt;slots=5+u['pen'];c+=dt*sum(sorted(pets,reverse=True)[:slots])*m
+            t+=dt;slots=5+u['pen']+min(reb,3);c+=dt*sum(sorted(pets,reverse=True)[:slots])*m
             for _ in range(cap):
                 i=r.choices(range(6),w)[0];v=V[i]*ZM[z]*m*(1+.02*len(seen));p+=v*SHARE
                 if (z,i) not in seen: seen.add((z,i));v*=3

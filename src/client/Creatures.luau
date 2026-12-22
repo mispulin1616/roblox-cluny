@@ -14,7 +14,7 @@ local Looks = require(script.Parent:WaitForChild("Looks"))
 local Creatures = {}
 local items: { [number]: Item } = {}
 local netLevel = 0
-local radar, magnet, boat = 0, 0, 1 -- dosah radaru a magnetu clunu, na kterem hrac jede
+local radar, magnet, boat, rebirths = 0, 0, 1, 0 -- dosah radaru a magnetu clunu, na kterem hrac jede
 Creatures.pull = nil :: ((number) -> ())?
 Creatures.sailing = nil :: (() -> boolean)?
 local folder = Instance.new("Folder")
@@ -100,8 +100,8 @@ function Creatures.setNet(level: number)
 	for _, item in items do clear(item) end
 end
 
-function Creatures.setTools(radarLevel: number, magnetLevel: number, tier: number)
-	radar, magnet, boat = Config.FIT.radar.range[radarLevel] or 0, Config.FIT.magnet.range[magnetLevel] or 0, tier
+function Creatures.setTools(radarLevel: number, magnetLevel: number, tier: number, reborn: number)
+	radar, magnet, boat, rebirths = Config.FIT.radar.range[radarLevel] or 0, Config.FIT.magnet.range[magnetLevel] or 0, tier, reborn
 end
 
 -- Sipka radaru: plave pred clunem a miri na nejblizsi vzacne zviratko
@@ -131,7 +131,7 @@ local function pointArrow()
 	if root and radar > 0 and Creatures.sailing and Creatures.sailing() then
 		for _, item in items do
 			local distance = (root.Position - item.position).Magnitude
-			if item.rarity >= 4 and distance < nearest and boat >= Config.ZONES[item.zone].boat then best, nearest = item, distance end
+			if item.rarity >= 4 and distance < nearest and Economy.open(item.zone, boat, rebirths) then best, nearest = item, distance end
 		end
 	end
 	if not best or not root or nearest < 30 then
@@ -155,7 +155,7 @@ function Creatures.nearest(from: Vector3): Vector3?
 	local best, near = nil :: Vector3?, math.huge
 	for _, item in items do
 		local distance = (item.position - from).Magnitude
-		if distance < near and boat >= Config.ZONES[item.zone].boat then best, near = item.position, distance end
+		if distance < near and Economy.open(item.zone, boat, rebirths) then best, near = item.position, distance end
 	end
 	return best
 end

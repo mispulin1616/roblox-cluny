@@ -83,7 +83,7 @@ function Drive.start(stick: InputAction)
 		glide = glide:Lerp(direction * speed, 1 - math.exp(-dt * 4)) -- v zatacce clun trochu klouze bokem
 		local velocity = glide
 		local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
-		local limit = Economy.maxRadius(state.boat)
+		local limit = Economy.maxRadius(state.boat, state.rebirths)
 		if flat.Magnitude > limit then
 			local outward = velocity:Dot(flat.Unit)
 			if outward > 0 then

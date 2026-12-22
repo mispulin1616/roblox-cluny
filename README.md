@@ -10,7 +10,7 @@ Hra pro Roblox: pluj člunem, chytej zvířátka, odvez je k molu, kupuj lepší
 - Hra je uložená na Robloxu jako soukromá, `tools/studio.py save` ukládá tam. Místní `Cluny.rbxlx` je jen starší záloha.
 - Zkoušky jsou v `tools/tests`. Mince pro zkoušení: ve Studiu za běhu nastav na serveru hráči atribut `TestCoins`.
 - Dvě měny: za ulovená zvířátka jsou perly, za perly vajíčka z automatu, mazlíčci v ohradě vyrábějí coiny, za coiny jsou čluny a vylepšení.
-- Každý člun má vlastní vylepšení (tabulky `BOATS` a `FIT`). Nová oblast = další řádek v `ZONES`, jména v `NAMES`, vajíčko v `EGGS`. `mood` je barva světla, vzduchu a vody.
+- Každý člun má vlastní vylepšení (tabulky `BOATS` a `FIT`). Nová oblast = další řádek v `ZONES`, jména v `NAMES`, vajíčko v `EGGS`. `mood` je barva světla, vzduchu a vody. `rebirth` = po kolikátém rebirthu se moře otevře, `island` = velký ostrov, `air` = co poletuje vzduchem (`src/client/Air.luau`). Plavby po rebirthu (startovní člun, ceny) jsou v `VOYAGES`. Celou cestu do lávového moře zkouší `tools/tests/ember_play.py`.
 - Zvuky jsou v tabulce `SOUNDS`, jiné najde `python tools/find_sound.py "dotaz:min:max"`.
 - Fotky všech částí mapy: `python tools/tests/photos.py`. Cena vykreslení: `tools/tests/cost.py`.
 

@@ -300,7 +300,7 @@ local function boatModel(tier: number, fit: { [string]: number }): Model
 end
 local function reaches(tier: number): string
 	local zone = 1
-	for i, z in Config.ZONES do if tier >= z.boat then zone = i end end
+	for i in Config.ZONES do if Economy.open(i, tier, state.rebirths) then zone = i end end
 	return Config.ZONES[zone].name
 end
 pages.boats = { title = "Boat Yard", icon = "boat", draw = function()
@@ -376,20 +376,24 @@ pages.upgrades = { title = "Workshop", icon = "motor", draw = function()
 end }
 pages.rebirth = { title = "Rebirth", icon = "rebirth", draw = function()
 	local price = Economy.rebirthPrice(state.rebirths)
+	local opens: string? = nil
+	for _, z in Config.ZONES do if z.rebirth == state.rebirths + 1 then opens = `And a new sea opens: {z.name}! You get there with the {Config.BOATS[z.boat].name}.` end end
 	local lose = row(1, 92)
 	Icons.view(well(lose).Glass, "boat", FULL)
-	rowText(lose, "Start again with the Raft", "Coins, pearls and boat upgrades go back to zero. New boats and upgrades cost more.", 96, 16)
+	rowText(lose, `Start again with the {Config.BOATS[Economy.voyage(state.rebirths + 1).boat].name}`, "Coins, pearls and boat upgrades go back to zero. New boats and upgrades cost more.", 96, 16)
 	local keep = row(2, 92)
 	Icons.view(well(keep).Glass, "paw", FULL)
-	rowText(keep, "Keep your friends", "All pets, your pen size and your Discovery Book stay with you.", 96, 16)
+	rowText(keep, "Keep your friends", if Economy.penSlots(0, state.rebirths + 1) > Economy.penSlots(0, state.rebirths) then "All pets, your pen and your Discovery Book stay. The pen gets 1 more place." else "All pets, your pen size and your Discovery Book stay with you.", 96, 16)
 	local gain = row(3, 92)
 	Icons.view(well(gain).Glass, "luck", FULL)
-	rowText(gain, "Earn 50% more forever", `More pearls, more coins and a bit more luck. Rebirths so far: {state.rebirths}`, 96, 16)
+	rowText(gain, "Earn 50% more forever", opens or `More pearls, more coins and a bit more luck. Rebirths so far: {state.rebirths}`, 96, 16)
 	local b = row(4, 92)
 	Icons.view(well(b).Glass, "rebirth", FULL)
 	rowText(b, if confirmRebirth then "Are you sure?" else "Ready for a new voyage?", if confirmRebirth then "Press the button again to start over." else "Drop off your creatures first.", 96, 176)
 	sell(b, "coins", price, function()
-		if state.coins < price then
+		if state.owned < #Config.BOATS then
+			Hud.toast(`Get the {Config.BOATS[#Config.BOATS].name} first.`, nil)
+		elseif state.coins < price then
 			Hud.toast("You don't have enough coins yet.", nil)
 		elseif confirmRebirth then
 			confirmRebirth = false
@@ -401,7 +405,7 @@ pages.rebirth = { title = "Rebirth", icon = "rebirth", draw = function()
 	end)
 end }
 pages.pets = { title = "My Pets", icon = "paw", draw = function()
-	local slots, used = Economy.penSlots(state.up.pen), Economy.total(state.placed)
+	local slots, used = Economy.penSlots(state.up.pen, state.rebirths), Economy.total(state.placed)
 	local head = row(1, 92)
 	Icons.view(well(head).Glass, "pen", FULL)
 	rowText(head, `Pen {used} / {slots}`, `Your pets make {Economy.short(Economy.income(state.placed, state.rebirths))} coins every second.`, 96, 176)
@@ -483,11 +487,11 @@ local chosen, spinning = 1, false
 local tabs: { { b: TextButton, stroke: UIStroke } } = {}
 local oddsRows: { { name: TextLabel, chance: TextLabel, rate: TextLabel } } = {}
 for i, egg in Config.EGGS do
-	local b, caption = button(machine, "", PAPER, { Name = "Tab", LayoutOrder = i, Position = UDim2.new((i - 1) / 4, 2, 0, 0), Size = UDim2.new(0.25, -8, 0, 62) })
+	local b, caption = button(machine, "", PAPER, { Name = "Tab", LayoutOrder = i, Position = UDim2.new((i - 1) / #Config.EGGS, 2, 0, 0), Size = UDim2.new(1 / #Config.EGGS, -8, 0, 62) })
 	Icons.show(b, Icons.egg(egg.color), Vector3.new(0.2, 0.2, 1), { Position = UDim2.fromOffset(4, 3), Size = UDim2.fromOffset(48, 48) })
-	caption.Position, caption.Size, caption.Text, caption.TextSize = UDim2.fromOffset(54, 3), UDim2.new(1, -58, 0, 24), egg.name, 17
-	Icons.view(b, "pearl", { Position = UDim2.fromOffset(58, 27), Size = UDim2.fromOffset(24, 24) })
-	text(b, { Position = UDim2.fromOffset(86, 27), Size = UDim2.new(1, -90, 0, 24), Text = Economy.short(egg.price), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Left })
+	caption.Position, caption.Size, caption.Text, caption.TextSize = UDim2.fromOffset(50, 3), UDim2.new(1, -52, 0, 24), (string.gsub(egg.name, " Egg", "")), 18
+	Icons.view(b, "pearl", { Position = UDim2.fromOffset(52, 28), Size = UDim2.fromOffset(22, 22) })
+	text(b, { Position = UDim2.fromOffset(77, 27), Size = UDim2.new(1, -79, 0, 24), Text = Economy.short(egg.price), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left })
 	b.Activated:Connect(function()
 		if spinning then return end
 		chosen = i
