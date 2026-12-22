@@ -13,7 +13,7 @@ for _,m in workspace.MyCreatures:GetChildren() do if m:IsA("Model") and (m:GetPi
 local cam=at+out*26+Vector3.new(0,9,0)
 local function put(f,n,p) local m=game.ReplicatedStorage[f][n]:Clone() m:PivotTo(CFrame.lookAt(p,Vector3.new(cam.X,p.Y,cam.Z))) m.Parent=workspace end
 for i=1,6 do put("CreatureModels","z{z}_r"..i,at+side*((i-3.5)*6.4)+out*(6-math.abs(i-3.5)*1.4)+Vector3.new(0,.4,0)) end
-put("BossModels","boss_z{z}",at-out*9+Vector3.new(0,.5,0)) X
+put("BossModels","boss_z{z}",at-out*9+Vector3.new(0,.5,0)) task.wait(12)
 local l=at-out*4+Vector3.new(0,5,0) return table.concat({{cam.X,cam.Y,cam.Z,l.X,l.Y,l.Z}}," ")''', "Client")
     print(r); s.shot(f"rodina_{z}", tuple(map(float, r.split())))
 finally: s.call("start_stop_play", is_start=False); s.close()
