@@ -115,17 +115,7 @@ spawnPad.Name, spawnPad.Size, spawnPad.CFrame, spawnPad.Anchored = "Spawn", V(12
 spawnPad.Color, spawnPad.Material, spawnPad.Neutral, spawnPad.Duration, spawnPad.Transparency = C(190, 135, 85), M.WoodPlanks, true, 0, 1
 spawnPad.CanCollide = false
 spawnPad.Parent = island
-local dock = Instance.new("Model") dock.Name = "Dock"
-local ramp = part(dock, V(14, 1, 34), CFrame.new(0, 4.35, 198) * CFrame.Angles(math.rad(5.2), 0, 0), C(185, 130, 80), M.WoodPlanks, nil, true) ramp.Name = "Ramp"
-part(dock, V(14, 1, 152), CFrame.new(0, 2.8, 270), C(175, 120, 72), M.WoodPlanks, nil, true)
-for z = 200, 340, 20 do for _, s in { -1, 1 } do
-	part(dock, V(18, 1.6, 1.6), CFrame.new(s * 7.4, -4, z) * UP, C(110, 75, 48), M.Wood, CYL)
-	if z % 40 == 0 then part(dock, V(1.8, 1.8, 1.8), CFrame.new(s * 7.4, 6.2, z), C(255, 214, 120), M.Neon, BALL) end
-end end
--- schudky z vody
-for _, s in { -1, 1 } do for i = 0, 3 do part(dock, V(3, 0.8, 8), CFrame.new(s * (8 + i * 2.2), 2.4 - i * 1.1, 220), C(150, 100, 62), M.WoodPlanks, nil, true) end end
-local ring = part(dock, V(0.3, 26, 26), CFrame.new(Config.DOCK.X, 3.4, Config.DOCK.Z) * UP, C(255, 215, 70), M.Neon, CYL) ring.Transparency = 0.5 ring.Size = V(0.3, 12, 12)
-dock.Parent = island
+-- molo stavi tools/build_pier.luau
 
 local WOOD, DARK, CREAM, INK, LAMP = C(184, 122, 68), C(116, 72, 42), C(255, 243, 214), C(27, 48, 66), C(255, 214, 120)
 -- elipsoid
@@ -187,14 +177,6 @@ local function emblem(parent, name, cf, scale)
 	local m = Icons.model(name) m.Name = "Emblem" m:ScaleTo(scale) m:PivotTo(cf) m.Parent = parent
 	return m
 end
-
-board(dock, V(12, 3, 0.5), CFrame.new(0, 13.5, 206), "HARBOUR", nil, true)
-for _, s in { -6.4, 6.4 } do part(dock, V(0.9, 12, 0.9), CFrame.new(s, 9, 206), DARK, M.Wood, nil, true) lantern(dock, CFrame.new(s, 11.4, 205), true) end
-emblem(dock, "basket", CFrame.new(Config.DOCK.X - 9.4, 5.2, Config.DOCK.Z) * CFrame.Angles(0, math.pi / 2, 0), 2)
-part(dock, V(4, 1, 4), CFrame.new(Config.DOCK.X - 9.4, 2.8, Config.DOCK.Z), WOOD, M.WoodPlanks, nil, true)
-board(dock, V(8, 2, 0.4), CFrame.new(Config.DOCK.X - 9.4, 9.4, Config.DOCK.Z) * CFrame.Angles(0, -math.pi / 2, 0), "DROP OFF", C(255, 220, 110), true)
-part(dock, V(0.6, 7, 0.6), CFrame.new(Config.DOCK.X - 10.6, 6, Config.DOCK.Z + 3.6), DARK, M.Wood)
-barrel(dock, 5.6, 226, 3.3) crate(dock, -5.4, 292, 2.6, 0.3, 3.3) crate(dock, -5.2, 295.4, 2, 0.8, 3.3)
 
 -- stanky stavi tools/build_stands.luau, plot tools/build_fence.luau
 -- utulne kouty mezi ohradami
@@ -410,34 +392,9 @@ for i, degrees in PENS do
 end
 pens.Parent = island
 
--- ===== Molo a plaz =====
+-- ===== Plaz =====
 do
-	local ROPE, RED = C(228, 204, 156), C(240, 92, 74)
-	for z = 220, 320, 20 do for _, k in { -1, 1 } do -- provazy mezi kuly
-		if not (z == 220) and not (k == -1 and z >= 240 and z < 260) then
-			for i = 0, 3 do
-				local t0, t1 = i / 4, (i + 1) / 4
-				local from, to = V(k * 7.4, 5 - math.sin(t0 * math.pi) * 1.3, z + t0 * 20), V(k * 7.4, 5 - math.sin(t1 * math.pi) * 1.3, z + t1 * 20)
-				part(dock, V(0.3, 0.3, (to - from).Magnitude + 0.1), CFrame.lookAt((from + to) / 2, to), ROPE, M.SmoothPlastic)
-			end
-		end
-	end end
-	for _, z in { 238, 280, 322 } do for _, k in { -1, 1 } do -- uvazovaci kolik a smotane lano
-		part(dock, V(1.4, 1.2, 1.2), CFrame.new(k * 6, 3.9, z) * UP, INK, M.Metal, CYL) part(dock, V(0.6, 0.6, 2.2), CFrame.new(k * 6, 4.5, z), INK, M.Metal)
-		for i = 0, 1 do part(dock, V(0.4, 2.4 - i * 0.7, 2.4 - i * 0.7), CFrame.new(k * 5.4, 3.5 + i * 0.4, z + 3.4) * UP, ROPE, M.SmoothPlastic, CYL) end
-	end end
-	-- konec mola: lavicka, rybarsky prut, kbelik, vlajka
-	part(dock, V(6, 0.5, 1.8), CFrame.new(0, 5, 341), WOOD, M.WoodPlanks, nil, true) for _, k in { -2.4, 2.4 } do part(dock, V(0.6, 1.6, 1.6), CFrame.new(k, 4, 341), DARK, M.Wood) end
-	part(dock, V(9, 0.25, 0.25), CFrame.new(4.6, 7, 345) * CFrame.Angles(0, -math.pi / 2, 0.7), C(222, 170, 110), M.Wood, CYL) part(dock, V(0.08, 6.6, 0.08), CFrame.new(4.6, 6.6, 348.4), CREAM, M.SmoothPlastic)
-	part(dock, V(0.8, 0.8, 0.8), CFrame.new(4.6, 3.2 - 2.8, 348.4), RED, M.SmoothPlastic, BALL)
-	part(dock, V(1.6, 1.8, 1.8), CFrame.new(5.2, 4.1, 339) * UP, C(70, 180, 170), M.SmoothPlastic, CYL) part(dock, V(1.62, 1.4, 1.4), CFrame.new(5.2, 4.2, 339) * UP, C(110, 200, 225), M.SmoothPlastic, CYL)
-	part(dock, V(0.5, 13, 0.5), CFrame.new(-6, 9, 344), DARK, M.Wood) for i = 0, 2 do part(dock, V(0.15, 2.8, 1.7), CFrame.new(-6, 14, 342.8 - i * 1.6) * CFrame.Angles(0, i * 0.15, 0), if i % 2 == 0 then RED else CREAM, M.SmoothPlastic) end
-	-- stojan s rybami a bedny s ulovkem
-	for _, k in { -1.8, 1.8 } do part(dock, V(0.4, 5, 0.4), CFrame.new(5.8, 5.8, 262 + k), DARK, M.Wood) end part(dock, V(0.4, 0.4, 4.6), CFrame.new(5.8, 8.2, 262), DARK, M.Wood)
-	for i = -1, 1 do oval(dock, V(0.5, 1.9, 0.9), CFrame.new(5.8, 6.9, 262 + i * 1.2), ({ C(110, 200, 225), C(255, 170, 120), C(190, 150, 255) })[i + 2]) end
-	crate(dock, 5.2, 300, 2.4, 0.2, 3.3) barrel(dock, -5.4, 322, 3.3)
-	for i = 0, 7 do local a = i * math.pi / 4 for _, z in { 240, 300 } do part(dock, V(0.7, 1.3, 0.7), CFrame.new(-8.6, 3 + math.sin(a) * 1.3, z + math.cos(a) * 1.3) * CFrame.Angles(-a, 0, 0), if i % 2 == 0 then RED else CREAM, M.SmoothPlastic) end end
-
+	local RED = C(240, 92, 74)
 	local beach = Instance.new("Folder") beach.Name = "Beach"
 	local BRIGHT = { RED, C(70, 180, 170), C(255, 201, 60), C(255, 160, 190), C(112, 150, 230) }
 	local function shore(degrees, r) local x, z = spot(degrees, r) return x, ground(x, z), z end

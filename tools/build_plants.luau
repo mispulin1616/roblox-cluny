@@ -77,7 +77,7 @@ end
 local function add(name, parts, solid)
 	if parts.crown then parts.Leaves, parts.Tips = join(parts.crown[1], 50), join(parts.crown[2], 20) parts.crown = nil end
 	local m = Instance.new("Model") m.Name = name
-	for label, u in parts do u.Name = label u.CastShadow = label == "Leaves" and (name:find("Tree") ~= nil or name == "Palm") -- stin jen od korun, ten je videt u.Parent = m end
+	for label, u in parts do u.Name = label u.CastShadow = label == "Leaves" and (name:find("Tree") ~= nil or name == "Palm") u.Parent = m end -- stin jen od korun, ten je videt
 	if solid then -- jednoduchy neviditelny valec misto slozite kolize
 		local c = block(V(solid[2], solid[1], solid[1]), CF(solid[3] or 0, solid[2] / 2 - 0.5, 0) * A(0, 0, PI / 2), BARK) c.Shape, c.Transparency, c.CanCollide, c.CanTouch, c.CastShadow, c.Name, c.Parent = Enum.PartType.Cylinder, 1, true, false, false, "Solid", m
 	end
