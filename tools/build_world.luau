@@ -437,7 +437,8 @@ end
 
 -- ===== Ostruvky: kazda oblast ma svuj raz a par opravdovych mist =====
 local scenery = Instance.new("Folder") scenery.Name = "Scenery" scenery.Parent = workspace
-local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt, M.Asphalt, M.Glacier }
+local ROCK = { M.Sandstone, M.Limestone, M.Slate, M.Basalt, M.Asphalt, M.Glacier, M.Concrete }
+T:SetMaterialColor(M.Concrete, C(116, 90, 172))
 T:SetMaterialColor(M.Glacier, C(126, 188, 226)) T:SetMaterialColor(M.Snow, C(236, 243, 255))
 T:SetMaterialColor(M.Asphalt, C(78, 66, 72))
 local GOLD, BRASS, RED = C(255, 201, 60), C(214, 164, 72), C(240, 92, 74)
@@ -546,7 +547,7 @@ local function volcano(m, r, tall, streams)
 end
 -- ledove kry a ledovce: kvadr orezany rovinami (hranaty led) a stejny tvar se snehovou cepici
 local ICE, SNOW = C(120, 190, 230), C(244, 249, 255)
-local bergs, floe = {}, nil
+local bergs, floe, spike = {}, nil, nil
 do
 	local function carve(size, planes) -- { normala, vzdalenost }
 		local base = Instance.new("Part") base.Size, base.CFrame, base.Material, base.Color, base.Parent = size, CFrame.new(0, -500, 0), M.SmoothPlastic, ICE, workspace
@@ -578,6 +579,12 @@ do
 		local cap, capShift = carve(V(12.2, 12.2, 12.2), planes)
 		bergs[kind] = { body = body, at = shift, cap = cap, capAt = capShift }
 	end
+	local thorn = {} -- vysoky krystal: hranol, nahore spicka
+	for ring, q in { { 0.05, 4.4, 6 }, { 0.36, 4.3, 6 }, { 0.62, 6.6, 5 } } do
+		for k = 1, q[3] do local a, up = (k + ring * 0.37 + r:NextNumber(-0.16, 0.16)) / q[3] * 6.283, q[1] + r:NextNumber(-0.04, 0.05) thorn[#thorn + 1] = { V(math.cos(a) * math.cos(up), math.sin(up), math.sin(a) * math.cos(up)), q[2] + r:NextNumber(-0.4, 0.2) } end
+	end
+	local tower, towerAt = carve(V(12, 26, 12), thorn)
+	spike = { body = tower, at = towerAt, tall = tower.Size.Y, wide = tower.Size.X }
 	local flat = {}
 	for k = 1, 8 do local a = (k + r:NextNumber(-0.3, 0.3)) / 8 * 6.283 flat[k] = { V(math.cos(a), 0.12, math.sin(a)).Unit, r:NextNumber(3.6, 4.8) } end
 	local plate, at = carve(V(12, 2, 12), flat)
@@ -633,6 +640,48 @@ local function fjord(m, r) -- velky ledovy ostrov: hora, mensi stity a brana sme
 	iceArch(m, home * CFrame.new(0, 2, -r.radius * 0.86), 24, 30, 10)
 	for k = 0, 8 do local a = -0.9 + k * 0.225 local at = (home * CFrame.new(math.sin(a) * r.radius * 0.84, 0, -math.cos(a) * r.radius * 0.84)).Position if math.abs(a) > 0.3 then fir(m, CFrame.new(at.X, high(at.X, at.Z) - 0.4, at.Z), 9 + k % 3 * 3) end end
 	for k = -1, 1, 2 do lantern(m, CFrame.new((home * CFrame.new(k * 9, 0, -r.radius * 0.74)).Position + V(0, 4.6, 0)) * home.Rotation, true) end
+end
+-- bourkove utesy: fialove krystalove veze, barevne krystaly, obrovske mraky
+local GEMS = { C(255, 150, 226), C(150, 228, 255), C(255, 208, 104) }
+local function spire(m, cf, wide, tall, color, solid) -- cf = pata, cast je pod ni
+	local c = spike.body:Clone()
+	c.Size = V(wide * spike.body.Size.X / spike.wide, tall * 1.2, wide * spike.body.Size.Z / spike.wide)
+	c.CFrame, c.Color, c.Name, c.CanCollide, c.CastShadow, c.Parent = cf * CFrame.new(0, tall * 0.4, 0), color, "Crystal", solid == true, solid == true, m
+	return c
+end
+local function gems(m, cf, h, n) -- trs barevnych krystalu
+	local color = GEMS[n % 3 + 1]
+	for k = 0, 4 do
+		local tall = h * (if k == 0 then 1 else 0.42 + k % 3 * 0.14)
+		local c = spire(m, cf * CFrame.Angles(0, k * 1.57 + n, 0) * (if k == 0 then CFrame.new() else CFrame.new(h * 0.16, 0, 0) * CFrame.Angles(0, 0, -0.6)), tall * 0.34, tall, color:Lerp(C(255, 255, 255), k % 2 * 0.25))
+		c.Material, c.Reflectance = M.SmoothPlastic, 0.12
+	end
+	local glow = part(m, V(1, 1, 1), cf * CFrame.new(0, h * 0.5, 0), color, M.SmoothPlastic) glow.Transparency = 1
+	local light = Instance.new("PointLight") light.Color, light.Range, light.Brightness, light.Parent = color, h * 2, 0.7, glow
+end
+local function cloud(m, cf, wide, color) -- nadychany mrak
+	for k = 0, 6 do local a = k * 0.9 local d = if k == 0 then 0 else wide * 0.3 local s = wide * (if k == 0 then 0.62 else 0.34 + k % 3 * 0.07) oval(m, V(s, s * 0.62, s * 0.86), cf * CFrame.new(math.cos(a) * d, math.sin(k * 2.3) * wide * 0.05, math.sin(a) * d * 0.6), color:Lerp(C(196, 176, 240), k % 3 * 0.16)) end
+end
+local function zigzag(m, cf, h, color) -- klikaty blesk jako znak
+	local points = { { 0.16, 0.5 }, { -0.17, 0 }, { 0.17, 0.08 }, { -0.14, -0.5 } }
+	for k = 1, 3 do
+		local a, b = V(points[k][1], points[k][2], 0) * h, V(points[k + 1][1], points[k + 1][2], 0) * h
+		part(m, V((b - a).Magnitude + h * 0.06, h * (if k == 2 then 0.13 else 0.15), h * 0.1), cf * CFrame.new((a + b) / 2) * CFrame.Angles(0, 0, math.atan2(b.Y - a.Y, b.X - a.X)), color, M.Neon)
+	end
+end
+local STORM = C(108, 84, 168)
+local function reef(m, r) -- velky ostrov: krystalove hory, vir mraku a blesk na nejvyssi z nich
+	local home = CFrame.lookAt(r.position, V(0, 0, 0))
+	T:FillCylinder(CFrame.new(r.position.X, -4, r.position.Z), 14, r.radius * 0.96, M.Concrete)
+	for k = 0, 10 do local a = k * 0.571 T:FillBall(r.position + V(math.cos(a) * r.radius * 0.78, 0, math.sin(a) * r.radius * 0.78), 10 + k % 3 * 4, M.Concrete) end
+	task.wait(0.15)
+	local dark, pale = C(92, 66, 158), C(150, 118, 214)
+	for k, q in { { 0, 12, 44, 128, 0, 0 }, { -27, 8, 32, 88, 0.12, 0 }, { 28, 14, 34, 98, -0.1, 0.05 }, { -14, 34, 30, 74, 0.05, 0.12 }, { 20, 38, 26, 62, -0.12, 0.1 }, { -44, -4, 22, 52, 0.2, -0.05 }, { 46, -2, 24, 56, -0.2, -0.05 }, { -8, -20, 20, 40, 0.1, -0.16 }, { 15, -18, 18, 34, -0.16, -0.14 } } do
+		spire(m, home * CFrame.new(q[1], 0, q[2]) * CFrame.Angles(q[6], k * 1.3, q[5]), q[3], q[4], dark:Lerp(pale, k % 4 / 3), true)
+	end
+	for k = 0, 9 do local a = k * 0.628 + 0.2 local x, z = r.position.X + math.cos(a) * r.radius * 0.86, r.position.Z + math.sin(a) * r.radius * 0.86 gems(m, CFrame.new(x, high(x, z) - 0.5, z) * CFrame.Angles(math.sin(a) * 0.25, 0, -math.cos(a) * 0.25), 11 + k % 3 * 5, k) end
+	for k = 0, 6 do local a = k * 0.898 cloud(m, CFrame.new(r.position + V(math.cos(a) * 58, 112 + k % 3 * 11, math.sin(a) * 58)) * CFrame.Angles(0, -a, 0), 62 + k % 2 * 16, STORM) end
+	zigzag(m, home * CFrame.new(0, 46, -r.radius * 0.36), 30, C(255, 226, 110))
 end
 local places = {
 	{ -- laguna: palmy, poklad, chatka na kulech, tabor
@@ -737,6 +786,31 @@ local places = {
 			for k = 0, 4 do local a = k * 1.256 + 0.6 fir(m, on(r, math.cos(a) * 0.58, math.sin(a) * 0.58), 10 + k % 3 * 3) end
 		end,
 	},
+	{ -- bourka: krystalove veze, stanice s hromosvodem, brana s mrakem, socha mraku
+		function(m, r) for k = 0, 3 do local a = k * 1.8 + r.radius local d = if k == 0 then 0 else r.radius * 0.5 spire(m, CFrame.new(r.position + V(math.cos(a) * d, 2, math.sin(a) * d)) * CFrame.Angles(math.sin(a) * 0.14 * k, k, -math.cos(a) * 0.14 * k), r.radius * (if k == 0 then 0.72 else 0.46), r.radius * (if k == 0 then 2.5 else 1.1 + k * 0.2), C(92, 66, 158):Lerp(C(158, 126, 220), k / 3), true) end end,
+		function(m, r)
+			local cf = CFrame.new(r.position.X, high(r.position.X, r.position.Z) - 0.4, r.position.Z) * (CFrame.lookAt(r.position, V(0, 0, 0))).Rotation
+			part(m, V(12, 0.8, 11), cf * CFrame.new(0, 0.4, 0), DARK, M.WoodPlanks, nil, true)
+			part(m, V(9, 6, 7), cf * CFrame.new(0, 3.6, 1), C(214, 160, 104), M.WoodPlanks, nil, true)
+			for k = -1, 1, 2 do part(m, V(11, 0.7, 5.4), cf * CFrame.new(0, 7.9, 1 + k * 2) * CFrame.Angles(k * 0.62, 0, 0), C(70, 120, 150), M.WoodPlanks) part(m, V(1.8, 1.8, 0.3), cf * CFrame.new(k * 2.9, 4.2, -2.6), LAMP, M.Neon) part(m, V(2.2, 0.3, 0.5), cf * CFrame.new(k * 2.9, 3.1, -2.7), DARK, M.Wood) end
+			part(m, V(2.2, 4, 0.3), cf * CFrame.new(0, 2.8, -2.6), C(70, 120, 150), M.WoodPlanks) part(m, V(0.4, 0.4, 0.4), cf * CFrame.new(0.7, 2.8, -2.9), BRASS, M.Metal, BALL)
+			part(m, V(15, 0.6, 0.6), cf * CFrame.new(0, 13.5, 2) * UP, BRASS, M.Metal, CYL) for k = 0, 2 do part(m, V(0.5, 3 - k * 0.6, 3 - k * 0.6), cf * CFrame.new(0, 12 + k * 2.4, 2) * UP, C(236, 128, 90), M.Metal, CYL) end
+			part(m, V(2.2, 2.2, 2.2), cf * CFrame.new(0, 21.6, 2), GEMS[2], M.Neon, BALL)
+			lantern(m, cf * CFrame.new(5, 4.6, -4.6), false) barrel(m, (cf * CFrame.new(-4.6, 0, -3.6)).X, (cf * CFrame.new(-4.6, 0, -3.6)).Z, (cf * CFrame.new(0, 0.8, 0)).Y)
+			local flag = cf * CFrame.new(-4.4, 12, 3) part(m, V(9, 0.4, 0.4), flag * CFrame.new(0, -3, 0) * UP, DARK, M.Wood, CYL) for k = 0, 2 do part(m, V(1.7, 2 - k * 0.5, 2 - k * 0.5), flag * CFrame.new(-0.9 - k * 1.6, 1 - k * 0.2, 0) * CFrame.Angles(0, 0, 0.12), if k == 1 then CREAM else RED, M.SmoothPlastic, CYL) end -- vetrny rukav
+		end,
+		function(m, r)
+			local cf = CFrame.lookAt(r.position, V(0, 0, 0))
+			for k = -1, 1, 2 do spire(m, cf * CFrame.new(k * r.radius * 0.72, 0, 0) * CFrame.Angles(0, k, 0) * CFrame.Angles(0, -k, k * 0.2), r.radius * 0.5, r.radius * 2, C(112, 84, 182), true) spire(m, cf * CFrame.new(k * r.radius * 0.95, 0, 4) * CFrame.Angles(0, 0, k * -0.25), r.radius * 0.36, r.radius * 1.1, C(150, 118, 214), true) end
+			cloud(m, cf * CFrame.new(0, r.radius * 1.55, 0), r.radius * 1.5, C(214, 200, 250)) zigzag(m, cf * CFrame.new(0, r.radius * 0.86, -1), r.radius * 0.8, C(255, 226, 110))
+		end,
+		function(m, r)
+			local cf = on(r, 0, 0) * (CFrame.lookAt(r.position, V(0, 0, 0))).Rotation
+			for k = 0, 2 do part(m, V(2.4, 13 - k * 3, 13 - k * 3), cf * CFrame.new(0, 0.8 + k * 2.2, 0) * UP, C(150, 134, 190):Lerp(C(110, 92, 160), k / 2), M.Slate, CYL, true) end
+			spire(m, cf * CFrame.new(0, 5.6, 0), 5, 13, GEMS[2]) for k = 0, 5 do local a = k * 1.047 part(m, V(1.6, 5, 1.6), cf * CFrame.new(math.cos(a) * 8.4, 2, math.sin(a) * 8.4) * CFrame.Angles(0, -a, 0.1), C(126, 108, 176), M.Slate) part(m, V(1, 1, 1), cf * CFrame.new(math.cos(a) * 8.4, 5.4, math.sin(a) * 8.4), GEMS[k % 3 + 1], M.Neon, BALL) end
+			for k = 0, 2 do local a = k * 2.09 cloud(m, cf * CFrame.new(math.cos(a) * 9, 17 + k * 2, math.sin(a) * 9), 9, C(214, 200, 250)) end
+		end,
+	},
 }
 local ROCK_BASE = { C(214, 178, 128), C(104, 102, 122), C(74, 68, 96), C(58, 50, 56) }
 local function shard(m, cf, h) -- trs obsidianu, u paty zhne
@@ -755,6 +829,7 @@ for _, r in MapData.rocks do
 	if r.radius > 40 then -- velky ostrov
 		m.Parent = scenery
 		if r.zone == 6 then fjord(m, r) continue end
+		if r.zone == 7 then reef(m, r) continue end
 		volcano(m, r, r.radius * 1.5, 6)
 		for k = 0, 5 do local a = k * 1.047 + 0.45 columns(m, CFrame.new(r.position + V(math.cos(a), 0, math.sin(a)) * r.radius * 0.98) * CFrame.Angles(0, a, 0), 2, 5.4, 12 + k % 3 * 6, k + 1) end
 		continue
@@ -781,6 +856,7 @@ for _, r in MapData.rocks do
 		elseif r.zone == 2 then coral(m, cf, 6 + k * 1.5, ({ C(255, 110, 130), C(255, 165, 80), C(190, 120, 230) })[(k + n) % 3 + 1])
 		elseif r.zone == 3 then shroom(m, cf, 2.4 + k * 0.6, C(120, 170, 235))
 		elseif r.zone == 5 then if n % 4 ~= 2 then shard(m, cf * CFrame.Angles(math.cos(a) * 0.35, a, math.sin(a) * 0.35), 6 + k * 2) end
+		elseif r.zone == 7 then gems(m, cf * CFrame.new(0, 0.2, 0) * CFrame.Angles(math.sin(a) * 0.25, 0, -math.cos(a) * 0.25), 5 + k * 2, k + n)
 		elseif r.zone == 6 then if n % 4 == 2 then berg(m, CFrame.new(cf.X, 0, cf.Z) * CFrame.Angles(0, a, 0), V(9, 9 + k * 2, 8), k, nil) end
 		else crystal(m, cf * CFrame.Angles(0.2, a, 0.2), 5 + k * 1.5, if k % 2 == 0 then C(196, 104, 28) else C(64, 84, 190)) end
 	end
@@ -816,6 +892,9 @@ do
 			local wide = 8 + i % 4 * 2.5
 			plate(m, cf, wide)
 			if i % 3 == 0 then berg(m, cf * CFrame.new(wide * 0.12, 0, 0), V(5, 6, 4.4) * (0.8 + i % 2 * 0.3), i, nil) elseif i % 7 == 1 then fir(m, cf * CFrame.new(0, 0.5, 0), 7) end
+		elseif zone == 7 then -- plovouci kamen s krystaly, nebo mracek tesne nad vodou
+			if i % 3 == 0 then cloud(m, cf * CFrame.new(0, 5, 0), 10, C(206, 190, 246)) zigzag(m, cf * CFrame.new(0, 1.8, 0), 3.4, C(255, 226, 110))
+			else oval(m, V(6.4, 2.6, 5), cf * CFrame.new(0, 0.1, 0), C(100, 80, 150), M.Slate) for k = 0, 2 do spire(m, cf * CFrame.Angles(0, k * 2.09, 0) * CFrame.new(0.9, 0.9, 0) * CFrame.Angles(0, 0, -0.35), 1.5, 4.5 - k * 0.8, GEMS[(i + k) % 3 + 1]) end end
 		else -- ledove kry a hvezdny prach
 			oval(m, V(7, 2, 5), cf * CFrame.new(0, 0.2, 0), C(214, 232, 255)) if i % 2 == 0 then crystal(m, cf * CFrame.new(0.6, 0.6, 0) * CFrame.Angles(0.15, 0, 0.1), 5, C(36, 100, 190)) end
 		end

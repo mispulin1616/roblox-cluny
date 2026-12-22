@@ -16,6 +16,6 @@ for t = 2, #C.BOATS do assert(C.BOATS[t].speed > E.speed(t - 1, E.fitMax(t - 1, 
 local rng = Random.new(3)
 for z = 1, #C.ZONES do for _ = 1, 500 do local p = M.randomPoint(z, rng) local r = Vector2.new(p.X, p.Z).Magnitude assert(E.zoneAt(r) == z) assert(r < E.maxRadius(C.ZONES[z].boat, C.ZONES[z].rebirth or 0)) end end
 assert(E.maxRadius(5, 0) == C.ZONES[4].outer and E.maxRadius(5, 1) == C.ZONES[5].outer, "lavove more az po rebirthu")
-assert(E.bestBoat(0) == 5 and E.bestBoat(1) == 6 and E.maxRadius(6, 1) == C.ZONES[5].outer and E.maxRadius(6, 2) == C.ZONES[6].outer, "ledoborec po prvnim, led po druhem rebirthu")
+assert(E.bestBoat(0) == 5 and E.bestBoat(1) == 6 and E.bestBoat(2) == 7 and E.maxRadius(7, 2) == C.ZONES[6].outer and E.maxRadius(7, 3) == C.ZONES[7].outer and E.maxRadius(6, 1) == C.ZONES[5].outer and E.maxRadius(6, 2) == C.ZONES[6].outer, "ledoborec po prvnim, led po druhem rebirthu")
 for v = 1, 6 do assert(E.scale(v) > E.scale(v - 1) and E.rebirthPrice(v) > E.rebirthPrice(v - 1) and E.voyage(v).boat <= E.bestBoat(v)) end
 return "OK\n" .. table.concat(out, "\n")

@@ -44,6 +44,13 @@ local CREATURES = {
 	z6_r5 = { name = "Northlight Bear", size = Vector3.new(4.298, 3.987, 5.7), center = Vector3.new(0.07, 1.944, 0.387) },
 	z6_r6 = { name = "Winter Swan", size = Vector3.new(6.0, 3.706, 3.645), center = Vector3.new(0.081, 1.765, 0.036) },
 	boss_z6 = { name = "Yeti Brr", size = Vector3.new(12.45, 13.0, 7.72), center = Vector3.new(-0.018, 6.228, 0.266) },
+	z7_r1 = { name = "Sparky Eel", size = Vector3.new(4.0, 3.579, 2.062), center = Vector3.new(0.065, 1.12, -0.121) },
+	z7_r2 = { name = "Thunder Lamb", size = Vector3.new(3.274, 4.3, 4.089), center = Vector3.new(0.043, 1.993, 0.287) },
+	z7_r3 = { name = "Wind Sprite", size = Vector3.new(3.791, 4.8, 3.081), center = Vector3.new(-0.194, 2.309, 0.061) },
+	z7_r4 = { name = "Thunder Tiger", size = Vector3.new(4.014, 4.813, 5.2), center = Vector3.new(0.017, 2.348, 0.086) },
+	z7_r5 = { name = "Storm Eagle", size = Vector3.new(5.7, 4.203, 2.866), center = Vector3.new(0.096, 1.675, 0.062) },
+	z7_r6 = { name = "Tempest Kirin", size = Vector3.new(5.472, 6.0, 5.091), center = Vector3.new(0.051, 2.973, -0.002) },
+	boss_z7 = { name = "Old Tempest", size = Vector3.new(12.347, 13.0, 9.059), center = Vector3.new(-0.317, 6.085, -0.571) },
 	pet1a = { name = "Clover Bunny", size = Vector3.new(1.68, 3.0, 2.169), center = Vector3.new(-0.001, 1.483, 0.187) },
 	pet1b = { name = "Pebble Hedgehog", size = Vector3.new(2.297, 1.938, 3.0), center = Vector3.new(-0.024, 0.96, 0.027) },
 	pet2a = { name = "Acorn Squirrel", size = Vector3.new(3.2, 2.994, 2.566), center = Vector3.new(-0.059, 1.492, 0.296) },
@@ -94,8 +101,8 @@ end
 local kit = RS:FindFirstChild("PetKit") or game:GetService("ServerStorage"):FindFirstChild("PetKit")
 if kit then
 	local C = Color3.fromRGB
-	local BIRD = { false, C(255, 120, 150), C(140, 110, 255), C(90, 190, 255), C(255, 110, 50), C(120, 235, 255) } -- duhovy fenix potrebuje silnejsi nadech
-	local TINT = { false, C(255, 176, 160), C(176, 160, 255), C(150, 172, 255), C(255, 150, 96), C(170, 222, 255) }
+	local BIRD = { false, C(255, 120, 150), C(140, 110, 255), C(90, 190, 255), C(255, 110, 50), C(120, 235, 255), C(255, 225, 90) } -- duhovy fenix potrebuje silnejsi nadech
+	local TINT = { false, C(255, 176, 160), C(176, 160, 255), C(150, 172, 255), C(255, 150, 96), C(170, 222, 255), C(196, 150, 255) }
 	local pets = library("PetModels")
 	pets:ClearAllChildren()
 	for egg = 1, #TINT do
@@ -115,7 +122,7 @@ if kit then
 			if egg >= 4 then
 				local stars = Instance.new("ParticleEmitter")
 				stars.Texture, stars.Rate, stars.Lifetime, stars.Speed = "rbxasset://textures/particles/sparkles_main.dds", 3, NumberRange.new(0.8, 1.4), NumberRange.new(0.3, 0.8)
-				stars.Size, stars.LightEmission, stars.Color = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }), 1, ColorSequence.new(if egg == 5 then C(255, 130, 50) elseif egg == 6 then C(190, 236, 255) else C(255, 232, 150))
+				stars.Size, stars.LightEmission, stars.Color = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.35), NumberSequenceKeypoint.new(1, 0) }), 1, ColorSequence.new(if egg == 5 then C(255, 130, 50) elseif egg == 6 then C(190, 236, 255) elseif egg == 7 then C(255, 226, 90) else C(255, 232, 150))
 				stars.Parent = body
 			end
 			model.Parent = pets

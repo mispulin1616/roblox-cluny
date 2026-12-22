@@ -197,9 +197,52 @@ looks[6] = function(model, root, s) -- ledoborec
 	for _, side in { -1, 1 } do add(model, root, V(0.4, 2.2, 2.2), CFrame.new(side * 1.9, 0.6, -10.5), INK, M.Metal, "Cylinder") end
 end
 
+looks[7] = function(model, root, s) -- lovec bouri: tyrkysovy trup, zlate ploutve, prid z krystalu
+	local teal, deep, violet, warm = C(28, 116, 128), C(18, 66, 86), C(132, 92, 206), C(255, 226, 158)
+	local gem = { C(255, 158, 226), C(150, 226, 255), C(255, 214, 110) }
+	local back = s.Z / 2
+	hull(model, root, s, 4.8, teal, GOLD, PALE, M.WoodPlanks)
+	for i = -1, 1 do -- krystaly na pridi
+		add(model, root, V(1.9 - math.abs(i) * 0.5, 1.9 - math.abs(i) * 0.5, 6.5 - math.abs(i) * 2), CFrame.new(i * 1.5, 2.6 - math.abs(i) * 0.7, -back - 0.6 + math.abs(i) * 1.6) * CFrame.Angles(0.35, i * -0.3, math.pi / 4), gem[i + 2], M.SmoothPlastic).Reflectance = 0.15
+	end
+	add(model, root, V(4.4, 2.2, 3), CFrame.new(0, 1.6, -back + 2.4), GOLD, M.Metal)
+	-- zadni kajuta se zaoblenou strechou
+	add(model, root, V(14, 5, 9), CFrame.new(0, 2.6, back - 5.4), deep, M.WoodPlanks)
+	add(model, root, V(15, 0.6, 10), CFrame.new(0, 5.3, back - 5.4), GOLD)
+	add(model, root, V(9, 9.4, 9.4), CFrame.new(0, 6, back - 5.4) * FORE, violet, M.SmoothPlastic, "Cylinder")
+	add(model, root, V(0.6, 9.9, 9.9), CFrame.new(0, 6, back - 9.6) * FORE, GOLD, nil, "Cylinder")
+	add(model, root, V(0.6, 9.9, 9.9), CFrame.new(0, 6, back - 1.2) * FORE, GOLD, nil, "Cylinder")
+	add(model, root, V(0.5, 4.6, 4.6), CFrame.new(0, 7, back - 9.8) * FORE, LAMP, M.Neon, "Cylinder")
+	for i = -1, 1 do add(model, root, V(2.4, 2, 0.3), CFrame.new(i * 4, 3.2, back - 0.75), LAMP, M.Neon) end
+	for i = 0, 1 do add(model, root, V(0.3, 4.8, 0.3), CFrame.new(0, 7, back - 10.1) * CFrame.Angles(0, 0, i * math.pi / 2), GOLD) end
+	for _, side in { -1, 1 } do
+		for i = 0, 2 do -- ploutve po stranach
+			add(model, root, V(0.4, 2.4 - i * 0.4, 7 - i * 1.4), CFrame.new(side * (s.X / 2 + 1.1 + i * 0.5), 1 + i * 1.3, 5 + i * 2.6) * CFrame.Angles(0.3, side * 0.2, side * -0.7), if i == 1 then violet else GOLD, M.SmoothPlastic)
+		end
+		add(model, root, V(0.25, 0.45, 24), CFrame.new(side * (s.X / 2 + 0.12), 0, 6), gem[2], M.Neon)
+		for i = 0, 2 do
+			add(model, root, V(0.3, 1.8, 1.8), CFrame.new(side * (s.X / 2 + 0.04), 1.2, -5 + i * 4), BRASS, M.Metal, "Cylinder")
+			add(model, root, V(0.36, 1.2, 1.2), CFrame.new(side * (s.X / 2 + 0.06), 1.2, -5 + i * 4), LAMP, M.Neon, "Cylinder")
+		end
+		lantern(model, root, side * (s.X / 2 - 1), 7, back - 0.8)
+	end
+	-- stezen s velkou plachtou, na ni blesk
+	add(model, root, V(21, 0.9, 0.9), CFrame.new(0, 10, -6) * UP, DARK, M.Wood, "Cylinder")
+	sail(model, root, CFrame.new(0, 10, -7), 15, 8.4, warm, CREAM)
+	sail(model, root, CFrame.new(0, 17, -6.9), 9.6, 4, violet, C(170, 132, 236))
+	local bolt = { V(1.1, 13.4, 0), V(-1.2, 10, 0), V(1.2, 10.5, 0), V(-1, 6.8, 0) }
+	for i = 1, 3 do
+		local a, b = bolt[i], bolt[i + 1]
+		add(model, root, V((b - a).Magnitude + 0.4, 1, 0.35), CFrame.new((a + b) / 2 + V(0, 0, -7.2)) * CFrame.Angles(0, 0, math.atan2(b.Y - a.Y, b.X - a.X)), violet, M.SmoothPlastic)
+	end
+	add(model, root, V(3.4, 1.4, 0.15), CFrame.new(1.7, 20, -6), gem[3], M.SmoothPlastic)
+	add(model, root, V(3, 0.3, 0.3), CFrame.new(0, 21.8, -6) * UP, BRASS, M.Metal, "Cylinder") -- hromosvod
+	add(model, root, V(1.1, 1.1, 1.1), CFrame.new(0, 23.4, -6), gem[3], M.Neon, "Ball")
+end
+
 -- Vylepseni videt na clunu
 local function gear(model: Model, root: BasePart, tier: number, s: Vector3, fit: { [string]: number })
-	local back, edge, top = s.Z / 2, s.X / 2, ({ 0.8, 1.6, 2, 2.2, 3.6, 4 })[tier] or 2
+	local back, edge, top = s.Z / 2, s.X / 2, ({ 0.8, 1.6, 2, 2.2, 3.6, 4, 3.9 })[tier] or 2
 	for i = 1, fit.motor or 0 do -- mosazne vyfuky na zadi
 		local x = (i - ((fit.motor or 0) + 1) / 2) * 1.35
 		add(model, root, V(2.4, 0.8, 0.8), CFrame.new(x, -0.2, back + 0.8) * FORE, BRASS, M.Metal, "Cylinder")
@@ -219,6 +262,14 @@ local function gear(model: Model, root: BasePart, tier: number, s: Vector3, fit:
 		local at = CFrame.new(edge + 0.4, top + 2.4, back - 3) * CFrame.Angles(0, 0, -0.35)
 		add(model, root, V(6, 0.3, 0.3), at * UP, DARK, M.Wood, "Cylinder")
 		add(model, root, V(0.35, hoop, hoop), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, CORAL, nil, "Cylinder")
+		add(model, root, V(0.45, hoop * 0.76, hoop * 0.76), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, C(225, 245, 245), nil, "Cylinder")
+	end
+	local twin = fit.twin or 0
+	if twin > 0 then -- druha sitka na druhe strane, vetsi
+		local hoop = 2.4 + twin * 0.35
+		local at = CFrame.new(-edge - 0.4, top + 2.4, back - 3) * CFrame.Angles(0, 0, 0.35)
+		add(model, root, V(6, 0.3, 0.3), at * UP, DARK, M.Wood, "Cylinder")
+		add(model, root, V(0.35, hoop, hoop), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, FOAM, nil, "Cylinder")
 		add(model, root, V(0.45, hoop * 0.76, hoop * 0.76), at * CFrame.new(0, 3 + hoop / 2, 0) * FORE, C(225, 245, 245), nil, "Cylinder")
 	end
 	local radar = fit.radar or 0

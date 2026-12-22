@@ -106,6 +106,16 @@ NoticeEvent.OnClientEvent:Connect(function(kind, data)
 		end)
 	elseif kind == "escaped" then
 		Hud.toast(`You got away from {Config.ZONES[data.boss].boss}!\nBrave bonus: +{Economy.short(data.extra)} pearls`, Color3.fromRGB(120, 255, 190))
+	elseif kind == "twin" then
+		local at, zone, rarity = Creatures.where(data.key), Economy.parse(data.id)
+		if at then Water.splash(at.X, at.Z, 1) end
+		Creatures.remove(data.key)
+		if zone and rarity then
+			task.delay(1.1, function()
+				Sounds.play("catch", 1.15)
+				Hud.toast(`Twin Net! {(Config.NAMES :: any)[zone][rarity]}\n{string.rep("★", rarity)} {Config.RARITIES[rarity].name}`, Config.RARITIES[rarity].color)
+			end)
+		end
 	elseif kind == "shield" then
 		Sounds.play("chime")
 		Hud.toast(`{Config.ZONES[data.boss].boss} bounced off your shield!\nRecharge it at the dock.`, Color3.fromRGB(150, 225, 255))

@@ -2,7 +2,7 @@
 -- Podoba zviratek a mazlicku: hotovy model z ReplicatedStorage (CreatureModels, PetModels, BossModels), jinak docasna postavicka.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
-local Looks = { LIGHT = { 0.35, 0.45, 1.3, 2.4, 0.9, 1.1 }, BOSS_SCALE = 1.7 } -- sila svetla u zviratek podle oblasti, velikost bosse
+local Looks = { LIGHT = { 0.35, 0.45, 1.3, 2.4, 0.9, 1.1, 1.1 }, BOSS_SCALE = 1.7 } -- sila svetla u zviratek podle oblasti, velikost bosse
 
 function Looks.part(parent: Instance, size: Vector3, cf: CFrame, color: Color3, shape: Enum.PartType, material: Enum.Material?): Part
 	local p = Instance.new("Part")

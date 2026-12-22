@@ -85,6 +85,25 @@ end
 local guarded: { [Player]: string } = {} -- zviratko, ktere prave hlida boss
 local handlers: { [string]: (Player, Data.Profile, any) -> (boolean, string?) } = {}
 
+-- Dvojita sit: vezme i druhe nejblizsi zviratko, kdyz je v dosahu a v kosiku je misto.
+local function twin(player: Player, p: Data.Profile, from: Vector3)
+	local range = Config.FIT.twin.range[gear(p, "twin")]
+	if not range or #p.basket >= Economy.capacity(p.boat, gear(p, "basket")) then return end
+	local best, nearest = nil, range
+	for _, other in Spawns.all(player) do
+		local zone = Economy.parse(other.id)
+		local distance = (flat(other.position) - flat(from)).Magnitude
+		if zone and distance < nearest and Economy.open(zone, p.boat, p.rebirths) then best, nearest = other, distance end
+	end
+	if not best then return end
+	local zone, rarity = Economy.parse(best.id)
+	Spawns.take(player, best.key)
+	table.insert(p.basket, best.id)
+	p.caught += 1
+	p.pearls += math.max(1, math.floor(Economy.value(zone :: number, rarity :: number, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
+	NoticeEvent:FireClient(player, "twin", { key = best.key, id = best.id })
+end
+
 function handlers.catch(player, p, key)
 	if type(key) ~= "number" then return false, nil end
 	local creature = Spawns.find(player, key)
@@ -106,6 +125,7 @@ function handlers.catch(player, p, key)
 	table.insert(p.basket, creature.id)
 	p.caught += 1
 	p.pearls += math.max(1, math.floor(Economy.value(zone, rarity, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
+	twin(player, p, creature.position)
 	push(player)
 	if rarity >= Config.BOSS.rarity and (p.owned >= Config.BOSS.boat or p.rebirths > 0) and Bosses.wake(player, zone) then guarded[player] = creature.id end
 	return true, creature.id

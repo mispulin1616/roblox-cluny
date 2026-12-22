@@ -13,7 +13,8 @@ try:
     def go(name, x, z, cam, wait=8):
         s.lua(f"local c=game.Players.LocalPlayer.Character c:PivotTo(CFrame.new({x},8,{z})) task.wait({wait})", "Client"); s.shot(name, cam)
     k = 1 - (big + 90) / D
-    go(f"more{N}_ostrov", X * k, Z * k, (X * k, 14, Z * k, X, 34, Z), 12)
+    go(f"more{N}_ostrov", X * k, Z * k, (X * k, 14, Z * k, X, 34, Z), 6)
+    go(f"more{N}_ostrov", X * k, Z * k, (X * k, 14, Z * k, X, 34, Z), 9)
     if "clun" in sys.argv:
         at = (X * k, Z * k)
         r = s.lua(f'''local S=game.ReplicatedStorage.Shared:Clone() local B,C,E=require(S.BoatModels),require(S.Config),require(S.Economy)

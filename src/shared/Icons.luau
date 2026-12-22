@@ -128,6 +128,19 @@ function recipes.magnet()
 	ring(list, 0, 0.04, 0, 0.56, 0.42, CORAL, 180, 360, 9)
 	return list
 end
+function recipes.twin() -- dve zkrizene sitky
+	local list = {}
+	for _, s in { -1, 1 } do
+		local z = s * 0.12
+		table.insert(list, p("c", s * -0.12, -0.42, z, 1.5, 0.15, 0.15, WOOD, 0, 0, 90 - s * 38))
+		ring(list, s * 0.5, 0.42, z, 0.44, 0.16, if s == 1 then CORAL else FOAM, 0, 360, 12)
+		for i = -1, 1 do
+			table.insert(list, p("b", s * 0.5 + i * 0.22, 0.42, z, 0.04, 0.72, 0.04, STEEL))
+			table.insert(list, p("b", s * 0.5, 0.42 + i * 0.22, z, 0.72, 0.04, 0.04, STEEL))
+		end
+	end
+	return list
+end
 function recipes.shield() -- namornicky stit s hvezdou
 	return {
 		p("b", 0, 0.42, 0, 1.7, 1, 0.3, BRASS), p("o", 0, -0.08, 0, 1.7, 2.1, 0.3, BRASS), p("b", 0, 0.42, 0.06, 1.4, 0.74, 0.3, FOAM), p("o", 0, -0.08, 0.06, 1.4, 1.78, 0.3, FOAM),
