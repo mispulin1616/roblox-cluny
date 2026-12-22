@@ -7,7 +7,7 @@ local Economy = require(Shared.Economy)
 local MapData = require(Shared.MapData)
 
 export type Creature = { key: number, id: string, position: Vector3, born: number }
-type Slot = { zone: number, creature: Creature?, readyAt: number }
+type Slot = { cove: Vector3?, zone: number, creature: Creature?, readyAt: number }
 type Set = { slots: { Slot }, byKey: { [number]: Slot }, nextKey: number }
 
 local Spawns = {}
@@ -17,10 +17,12 @@ local sets: { [Player]: Set } = {}
 local function make(set: Set, slot: Slot, luck: number, now: number): Creature
 	local key = set.nextKey
 	set.nextKey += 1
+	local rarity = Economy.roll(luck, random)
+	if slot.cove then for _ = 2, Config.COVE_ROLLS do rarity = math.max(rarity, Economy.roll(luck, random)) end end
 	local creature = {
 		key = key,
-		id = Economy.id(slot.zone, Economy.roll(luck, random)),
-		position = MapData.randomPoint(slot.zone, random),
+		id = Economy.id(slot.zone, rarity),
+		position = if slot.cove then slot.cove + Vector3.new(random:NextNumber(-5, 5), Config.WATER_Y + 1.5, random:NextNumber(-5, 5)) else MapData.randomPoint(slot.zone, random),
 		born = now + random:NextNumber(-40, 40),
 	}
 	slot.creature = creature
@@ -33,8 +35,8 @@ function Spawns.start(player: Player, luck: number): { Creature }
 	sets[player] = set
 	local list = {}
 	for zone, z in Config.ZONES do
-		for _ = 1, z.slots do
-			local slot: Slot = { zone = zone, readyAt = 0 }
+		for i = 1, z.slots do
+			local slot: Slot = { zone = zone, readyAt = 0, cove = if zone == 1 then MapData.coves[i] else nil }
 			table.insert(set.slots, slot)
 			table.insert(list, make(set, slot, luck, os.clock()))
 		end

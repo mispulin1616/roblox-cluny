@@ -16,6 +16,7 @@ local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
 local Water = require(script.Parent:WaitForChild("Water"))
 local Air = require(script.Parent:WaitForChild("Air"))
+local Lagoon = require(script.Parent:WaitForChild("Lagoon"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -60,6 +61,9 @@ local function call(name: string, argument: any)
 	elseif ok and (name == "buyBoat" or name == "rebirth") then
 		Hud.close()
 		Sounds.play("great")
+	elseif ok and name == "chest" then
+		Lagoon.opened(argument)
+		Sounds.play("pay")
 	elseif ok and (name == "fit" or name == "upgrade") then
 		Sounds.play("pay", 1.15)
 	end
@@ -134,8 +138,11 @@ end)
 ProximityPromptService.PromptTriggered:Connect(function(prompt)
 	local key = prompt:GetAttribute("CreatureKey")
 	local page = prompt:GetAttribute("Panel")
+	local treasure = prompt:GetAttribute("Chest")
 	if key then
 		call("catch", key)
+	elseif treasure then
+		call("chest", treasure)
 	elseif page then
 		Hud.open(page)
 	end
@@ -171,6 +178,7 @@ Air.start()
 Pets.start()
 task.spawn(Bosses.start)
 task.spawn(Water.start)
+task.spawn(Lagoon.start)
 -- vajicka v automatu na ostrove se porad pomalu michaji
 RunService.Heartbeat:Connect(function(dt)
 	local island = workspace:FindFirstChild("Island")
@@ -261,6 +269,11 @@ task.spawn(function()
 				if zone > 0 then Hud.toast(Config.ZONES[zone].name, Config.ZONES[zone].color) end
 				Mood.apply(zone, 3)
 				Air.set(zone)
+			end
+			local rising = Lagoon.tide(zone)
+			if rising then
+				Hud.toast(`GOLDEN TIDE!\nDouble pearls in {Config.ZONES[Config.TIDE.zone].name}`, Color3.fromRGB(255, 214, 90))
+				Sounds.play("chime")
 			end
 		end
 	end

@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local MapData = require(Shared.MapData)
 local Waves = require(Shared.Waves)
 
 type Item = { key: number, id: string, position: Vector3, zone: number, rarity: number, model: Model?, beam: Part?, base: CFrame }
@@ -155,7 +156,10 @@ function Creatures.nearest(from: Vector3): Vector3?
 	local best, near = nil :: Vector3?, math.huge
 	for _, item in items do
 		local distance = (item.position - from).Magnitude
-		if distance < near and Economy.open(item.zone, boat, rebirths) then best, near = item.position, distance end
+		if distance < near and Economy.open(item.zone, boat, rebirths) then
+			if not MapData.clear(from, item.position) then distance += 400 end -- za skalou: radsi jine, ke kteremu vede rovna cesta
+			if distance < near then best, near = item.position, distance end
+		end
 	end
 	return best
 end

@@ -5,6 +5,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local MapData = require(Shared.MapData)
 local Data = require(script.Parent.Data)
 local Spawns = require(script.Parent.Spawns)
 local Boats = require(script.Parent.Boats)
@@ -85,6 +86,13 @@ end
 local guarded: { [Player]: string } = {} -- zviratko, ktere prave hlida boss
 local handlers: { [string]: (Player, Data.Profile, any) -> (boolean, string?) } = {}
 
+-- Perly hned pri chyceni. Za zlateho prilivu k tomu jeste jednou cela cena.
+local function reward(p: Data.Profile, zone: number, rarity: number)
+	local value = Economy.value(zone, rarity, Economy.multiplier(p.rebirths, count(p.book)))
+	p.pearls += math.max(1, math.floor(value * Config.CATCH_SHARE))
+	if zone == Config.TIDE.zone and workspace:GetAttribute("GoldenTide") then p.pearls += math.floor(value * (1 + Config.CATCH_SHARE)) end
+end
+
 -- Dvojita sit: vezme i druhe nejblizsi zviratko, kdyz je v dosahu a v kosiku je misto.
 local function twin(player: Player, p: Data.Profile, from: Vector3)
 	local range = Config.FIT.twin.range[gear(p, "twin")]
@@ -100,7 +108,7 @@ local function twin(player: Player, p: Data.Profile, from: Vector3)
 	Spawns.take(player, best.key)
 	table.insert(p.basket, best.id)
 	p.caught += 1
-	p.pearls += math.max(1, math.floor(Economy.value(zone :: number, rarity :: number, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
+	reward(p, zone :: number, rarity :: number)
 	NoticeEvent:FireClient(player, "twin", { key = best.key, id = best.id })
 end
 
@@ -124,11 +132,27 @@ function handlers.catch(player, p, key)
 	Spawns.take(player, key)
 	table.insert(p.basket, creature.id)
 	p.caught += 1
-	p.pearls += math.max(1, math.floor(Economy.value(zone, rarity, Economy.multiplier(p.rebirths, count(p.book))) * Config.CATCH_SHARE))
+	reward(p, zone, rarity)
 	twin(player, p, creature.position)
 	push(player)
 	if rarity >= Config.BOSS.rarity and (p.owned >= Config.BOSS.boat or p.rebirths > 0) and Bosses.wake(player, zone) then guarded[player] = creature.id end
 	return true, creature.id
+end
+
+-- Truhla s perlami: kazdy hrac ma svoji, znovu se naplni za par minut.
+function handlers.chest(player, p, index)
+	local spot = if type(index) == "number" then MapData.chests[index] else nil
+	local root = rootOf(player)
+	if not spot or not root then return false, nil end
+	if (flat(root.Position) - flat(spot.position)).Magnitude > Config.CHEST.range then return false, "Too far away. Sail closer!" end
+	local calls = lastCall[player]
+	calls.chests = calls.chests or {}
+	if os.clock() - (calls.chests[index] or -1000) < Config.CHEST.refill then return false, "This chest is empty. Come back later!" end
+	calls.chests[index] = os.clock()
+	local pearls = math.floor(Config.CHEST.pearls * Economy.multiplier(p.rebirths, count(p.book)) + 0.5)
+	p.pearls += pearls
+	push(player)
+	return true, `Treasure! +{pearls} pearls`
 end
 
 local function nearShop(player: Player): boolean
@@ -329,7 +353,7 @@ Bosses.escaped = function(player, zone, away)
 end
 Bosses.start()
 
-local COOLDOWN = { catch = 0.1, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, useBoat = 0.3, fit = 0.12, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
+local COOLDOWN = { catch = 0.1, chest = 0.3, boat = 1.5, home = 0.5, buyBoat = 0.3, upgrade = 0.12, rebirth = 1, hatch = 0.4, useBoat = 0.3, fit = 0.12, place = 0.1, take = 0.1, best = 0.5, sellPet = 0.15 }
 
 Action.OnServerInvoke = function(player: Player, name: any, argument: any): (boolean, string?)
 	local p = Data.get(player)
@@ -425,6 +449,17 @@ task.spawn(function()
 				end
 			end)
 		end
+	end
+end)
+
+-- Zlaty priliv: obcas na chvili, pro vsechny najednou. Klient podle atributu obarvi vodu.
+task.spawn(function()
+	task.wait(Config.TIDE.first)
+	while true do
+		workspace:SetAttribute("GoldenTide", true)
+		task.wait(Config.TIDE.time)
+		workspace:SetAttribute("GoldenTide", nil)
+		task.wait(random:NextNumber(Config.TIDE.wait[1], Config.TIDE.wait[2]))
 	end
 end)
 

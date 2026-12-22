@@ -823,8 +823,156 @@ local function shard(m, cf, h) -- trs obsidianu, u paty zhne
 		c.Parent = m
 	end
 end
+-- ===== Calm Lagoon: hraz, brany, kanon, jeskyne, vrak, truhly =====
+T:SetMaterialColor(M.Limestone, C(226, 202, 164))
+local function cliff(m, r, i) -- skala ve dvou stupnich, nahore trava
+	local x, z, tall = r.position.X, r.position.Z, r.tall
+	local a = i * 2.4
+	local low = tall * (0.45 + i % 3 * 0.09)
+	T:FillCylinder(CFrame.new(x, -4, z), 6, r.radius + 4, M.Sand)
+	T:FillCylinder(CFrame.new(x, (low - 14) / 2, z), low + 14, r.radius, M.Limestone)
+	T:FillCylinder(CFrame.new(x, low - 1, z), 5, r.radius + 1, M.Grass)
+	local tx, tz = x + math.cos(a) * r.radius * 0.2, z + math.sin(a) * r.radius * 0.2
+	T:FillCylinder(CFrame.new(tx, tall / 2, tz), tall, r.radius * 0.68, M.Limestone)
+	T:FillCylinder(CFrame.new(tx, tall, tz), 6, r.radius * 0.72, M.Grass)
+	return function() -- zelen az po dokresleni terenu
+		if i % 3 == 0 then palm(m, V(tx, high(tx, tz) - 0.5, tz)) end
+		local b = a + math.pi local bx, bz = x + math.cos(b) * r.radius * 0.62, z + math.sin(b) * r.radius * 0.62
+		if i % 2 == 0 then plant(m, "Bush" .. i % 4 // 2 + 1, V(bx, high(bx, bz) - 0.4, bz), 0.8 + i % 3 * 0.15, nil, if i % 4 == 0 then C(255, 160, 180) else C(255, 222, 120)) end
+	end
+end
+local function stoneArch(at, side, half, foot, rise, thick) -- prirodni kamenny oblouk
+	for k = 0, 22 do
+		local a = k / 22 * math.pi
+		local p = at + side * math.cos(a) * half + V(0, foot + math.sin(a) * rise, 0)
+		T:FillBall(p, thick * (1.1 + math.sin(k * 1.9) * 0.12), M.Limestone)
+		if math.sin(a) > 0.55 then T:FillBall(p + V(0, thick * 0.55, 0), thick * 0.82, M.Grass) end
+	end
+end
+local function treasure(m, spot, index)
+	local hit = workspace:Raycast(spot.position + V(0, 14, 0), V(0, -30, 0), onlyTerrain) -- zdola, jedna truhla je v jeskyni
+	local at = V(spot.position.X, if hit then hit.Position.Y else 1, spot.position.Z)
+	local cf = CFrame.lookAt(at, V(spot.look.X, at.Y, spot.look.Z))
+	local box = Instance.new("Model") box.Name = "Treasure"
+	local base = part(box, V(8, 3.8, 5), cf * CFrame.new(0, 1.7, 0), WOOD, M.WoodPlanks, nil, true) base.Name = "Base"
+	for _, k in { -3.4, 0, 3.4 } do part(box, V(0.8, 4, 5.3), cf * CFrame.new(k, 1.7, 0), BRASS, M.Metal) end
+	part(box, V(8.3, 0.5, 5.3), cf * CFrame.new(0, 3.5, 0), BRASS, M.Metal)
+	local gold = oval(box, V(7, 2.4, 4.2), cf * CFrame.new(0, 3.5, 0), GOLD, M.Metal) gold.Name = "Gold"
+	local lid = Instance.new("Model") lid.Name = "Lid"
+	local hinge = cf * CFrame.new(0, 3.8, 2.5)
+	part(lid, V(7.9, 5, 5), cf * CFrame.new(0, 3.9, 0), WOOD, M.WoodPlanks, CYL)
+	for _, k in { -3.4, 0, 3.4 } do part(lid, V(0.8, 5.3, 5.3), cf * CFrame.new(k, 3.9, 0), BRASS, M.Metal, CYL) end
+	part(lid, V(1.6, 2, 0.6), cf * CFrame.new(0, 3.9, -2.7), GOLD, M.Metal) part(lid, V(0.5, 0.8, 0.7), cf * CFrame.new(0, 3.7, -2.75), INK, M.SmoothPlastic)
+	lid.WorldPivot = hinge lid.Parent = box
+	box:SetAttribute("Index", index) box:SetAttribute("Hinge", base.CFrame:ToObjectSpace(hinge))
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ActionText, prompt.ObjectText, prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = "Open", "Treasure Chest", 0.5, 36, false
+	prompt.KeyboardKeyCode, prompt.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
+	prompt:SetAttribute("Chest", index) prompt.Parent = base
+	local light = Instance.new("PointLight") light.Color, light.Range, light.Brightness, light.Parent = C(255, 214, 110), 22, 1.4, base
+	for name, rate in { Shine = 5, Burst = 0 } do
+		local e = Instance.new("ParticleEmitter") e.Name, e.Rate, e.Texture, e.LightEmission = name, rate, "rbxasset://textures/particles/sparkles_main.dds", 0.8
+		e.Color, e.Lifetime, e.Speed, e.SpreadAngle = ColorSequence.new(C(255, 220, 110)), NumberRange.new(1, 1.8), if rate == 0 then NumberRange.new(10, 18) else NumberRange.new(2, 4), Vector2.new(40, 40)
+		e.Size, e.Acceleration = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0) }), if rate == 0 then V(0, -16, 0) else V(0, 0, 0)
+		e.Parent = base
+	end
+	box.ModelStreamingMode = Enum.ModelStreamingMode.Atomic box:AddTag("Treasure") box.Parent = m
+end
+local function wreck(m, spot) -- rozlomena lod naklonena na utesu: zebra, prkna s dirami, zlomeny stezen
+	local cf = CFrame.lookAt(spot.position + V(0, 1.6, 0), V(spot.look.X, 1.6, spot.look.Z)) * CFrame.Angles(0, 1.25, 0) * CFrame.Angles(0.1, 0, 0.3)
+	local old, pale, moss = C(122, 92, 68), C(158, 124, 92), C(96, 132, 84)
+	local function half(i) return 7.6 * (1 - (math.abs(i) / 7.4) ^ 2.4) + 0.5 end
+	part(m, V(1.4, 1.6, 50), cf * CFrame.new(0, -1, 0), DARK, M.Wood)
+	for i = -6, 6 do for _, s in { -1, 1 } do -- zebra
+		local w = half(i)
+		part(m, V(0.9, 11 - i % 3, 0.9), cf * CFrame.new(s * (w * 0.62 + 1), 4.2, i * 3.9) * CFrame.Angles(0, 0, -s * 0.34), DARK, M.Wood)
+	end end
+	for i = -6, 5 do for _, s in { -1, 1 } do for row = 0, 4 do -- prkna, nektera chybi
+		if (i * 7 + row * 5 + s) % 6 == 0 or (s == 1 and i >= 0 and i <= 2 and row < 4) or (i > 2 and row == 4) then continue end
+		local function edge(j) return V(s * (half(j) * (0.5 + row * 0.13) + 0.6 + row * 0.3), 0.6 + row * 2, j * 3.9) end
+		local a, b = edge(i), edge(i + 1)
+		part(m, V(0.5, 2.1, (b - a).Magnitude + 0.4), cf * CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, 0, s * -0.3), if (i * 3 + row) % 13 == 0 then moss else old:Lerp(pale, (row * 2 + i // 3) % 4 / 3), M.WoodPlanks, nil, true)
+	end end end
+	for i = -5, 0 do part(m, V(half(i) * 1.8, 0.5, 3.6), cf * CFrame.new(0, 7.6, i * 3.9), if i % 2 == 0 then pale else old, M.WoodPlanks) end
+	for k = 0, 3 do part(m, V(half(4) * (1.2 + k * 0.16), 1.8, 0.5), cf * CFrame.new(0, 2 + k * 2, 21 - k * 0.4), old, M.WoodPlanks) end
+	-- pahyl stezne, zlomena pulka visi pres bok, roztrzena plachta
+	part(m, V(15, 1.7, 1.7), cf * CFrame.new(0, 13, -5) * UP, DARK, M.Wood, CYL)
+	local top = cf * CFrame.new(5.4, 20, -5) * CFrame.Angles(0, 0, -1.05)
+	part(m, V(17, 1.4, 1.4), top * CFrame.new(0, 3, 0) * UP, DARK, M.Wood, CYL) part(m, V(1, 14, 1), top * CFrame.new(0, 5, 0) * CFrame.Angles(math.pi / 2, 0, 0), DARK, M.Wood)
+	for k = -2, 2 do part(m, V(0.2, 9 - math.abs(k) * 1.6 - k % 2 * 2, 2.7), top * CFrame.new(0.7, 0.8 + math.abs(k) * 0.7, k * 2.7) * CFrame.Angles(0, 0, 0.12), if k % 2 == 0 then C(236, 222, 192) else C(214, 196, 164), M.Fabric) end
+	part(m, V(10, 0.8, 0.8), cf * CFrame.new(0, 9, -27) * CFrame.Angles(-1.2, 0, 0) * UP, DARK, M.Wood, CYL) -- celen
+	lantern(m, cf * CFrame.new(-6, 11, -14), true) lantern(m, cf * CFrame.new(3, 10, 17), false)
+	for k, q in { { -13, 9 }, { 12, -10 }, { 15, 6 } } do local at = spot.position + V(q[1], 0, q[2]) if k == 2 then crate(m, at.X, at.Z, 2.8, k, high(at.X, at.Z) - 0.4) else barrel(m, at.X, at.Z, high(at.X, at.Z) - 0.8) end end
+end
+local function gateway(m, degrees, first) -- kamenny oblouk s cedulemi: dovnitr nazev dalsiho more, ven nazev laguny
+	local a = math.rad(degrees)
+	local at = V(math.cos(a), 0, math.sin(a)) * (Config.ZONES[1].outer + 10)
+	local face = CFrame.lookAt(at, V(0, 0, 0))
+	stoneArch(at, face.RightVector, MapData.gateHalf - 1, 16, 38, 8)
+	-- pismo ma strop 100 bodu, mensi platno = vetsi napis
+	local names = { Config.ZONES[2].name:upper(), Config.ZONES[1].name:upper() }
+	for k = 0, 1 do
+		local cf = face * CFrame.Angles(0, k * math.pi, 0)
+		local b = board(m, V(48, 10, 1), cf * CFrame.new(0, 36, -0.7), names[k + 1])
+		for _, g in b:GetChildren() do if g:IsA("SurfaceGui") then g.MaxDistance, g.CanvasSize = 520, Vector2.new(480, 100) end end
+	end
+	for _, s in { -1, 1 } do
+		part(m, V(6, 0.6, 0.6), face * CFrame.new(s * 15, 42.4, 0) * UP, INK, M.Metal, CYL)
+		part(m, V(0.5, 11, 0.5), face * CFrame.new(s * 30, 33.6, 0), INK, M.Metal) lantern(m, face * CFrame.new(s * 30, 27.4, 0), true)
+		local mark = part(m, V(1.6, 7, 7), face * CFrame.new(s * (MapData.gateHalf - 4), 16, -14.5) * CFrame.Angles(0, math.pi / 2, 0), RED, M.SmoothPlastic, CYL) part(m, V(1.7, 4.4, 4.4), mark.CFrame, CREAM, M.SmoothPlastic, CYL) -- zachranne kruhy na skalach
+	end
+end
+do
+	local m = Instance.new("Model") m.Name = "Lagoon" m.Parent = scenery
+	local green = {}
+	for i, r in MapData.rocks do
+		if r.kind == "wall" then green[#green + 1] = cliff(m, r, i)
+		elseif r.kind == "beach" then T:FillCylinder(CFrame.new(r.position.X, -6, r.position.Z), 16, r.radius, M.Sand) T:FillCylinder(CFrame.new(r.position.X, -4, r.position.Z), 7, r.radius + 5, M.Sand) end
+		if i % 12 == 0 then task.wait() end
+	end
+	-- kanon: kamenne mosty nad vodou
+	local c = MapData.canyon
+	for _, degrees in c.arches do local a = math.rad(degrees) local out = V(math.cos(a), 0, math.sin(a)) stoneArch(out * c.middle, out, (c.outer - c.inner) / 2, 16, 26, 6.5) end
+	-- jeskyne: kopec, do nej vyhloubeny tunel, nahore dira na svetlo
+	local g = MapData.grotto
+	local a = math.rad(g.angle) local out, side = V(math.cos(a), 0, math.sin(a)), V(-math.sin(a), 0, math.cos(a))
+	local mid, long = out * (g.from + g.to) / 2, g.to - g.from
+	for k = -2, 2 do for s = -2, 2 do
+		local big = 34 - math.abs(s) * 3 - math.abs(k) * 2
+		local p = mid + out * k * 19 + side * s * 21
+		T:FillBall(p + V(0, 30 - math.abs(s) * 9 + math.sin(k * 2 + s) * 3, 0), big, M.Limestone)
+		T:FillBall(p + V(0, 37 - math.abs(s) * 9 + math.sin(k * 2 + s) * 3, 0), big - 3.4, M.Grass)
+	end end
+	local tunnel = CFrame.fromMatrix(mid, side, out, side:Cross(out)) -- osa valce lezi podel tunelu
+	for _, y in { 3, 24 } do T:FillCylinder(tunnel + V(0, y, 0), long - 14, g.half + 8, M.Limestone) end
+	for _, y in { 3, 24 } do T:FillCylinder(tunnel + V(0, y, 0), long + 60, g.half + (if y > 3 then -1 else 1), M.Air) end -- vysoko, at se nad velky clun vejde i kamera
+	T:FillBall(mid + side * 31 + V(0, 10, 0), 19, M.Air)
+	T:FillCylinder(CFrame.new(mid + V(0, 60, 0)), 80, 12, M.Air)
+	T:FillBlock(CFrame.fromMatrix(mid + V(0, -8, 0), side, V(0, 1, 0)) , V(g.half * 2 + 8, 16, long + 60), M.Water)
+	T:FillCylinder(CFrame.new(mid + side * 34 + V(0, -6, 0)), 16, 12, M.Sand)
+	task.wait(0.3)
+	for _, f in green do f() end
+	for k = 0, 7 do -- krystaly a lucerny uvnitr, zelen venku
+		local s = if k % 2 == 0 then 1 else -1
+		local p = mid + out * (k - 3.5) * 13 + side * s * (g.half - 1.5)
+		if k ~= 4 then gems(m, CFrame.new(p) * CFrame.Angles(0, k, 0), 8 + k % 3 * 2.5, k) end end
+	for _, d in m:GetDescendants() do if d:IsA("PointLight") and d.Brightness > 0.6 and (d.Parent.Position - mid).Magnitude < 70 then d.Brightness, d.Range = 0.35, 16 end
+	end
+	for _, k in { -30, 6, 34 } do local glow = part(m, V(1, 1, 1), CFrame.new(mid + out * k + V(0, 12, 0)), CREAM, M.SmoothPlastic) glow.Transparency = 1 local l = Instance.new("PointLight") l.Color, l.Range, l.Brightness, l.Parent = C(150, 220, 240), 34, 0.3, glow end
+	for k = 0, 2 do local ray = part(m, V(66, 13 - k * 4, 13 - k * 4), CFrame.new(mid + V(k * 2 - 3, 31, k * 1.4 - 2)) * CFrame.Angles(0, 0, 0.12) * UP, C(255, 246, 206), M.Neon, CYL) ray.Transparency = 0.975 end
+	for k = 0, 8 do local t = k * 0.7 local p = mid + out * math.cos(t) * 34 + side * math.sin(t) * 40 if (p - mid).Magnitude > 16 then if k % 2 == 0 then palm(m, V(p.X, high(p.X, p.Z) - 0.5, p.Z)) else plant(m, "Bush1", V(p.X, high(p.X, p.Z) - 0.4, p.Z), 1.1, nil, C(255, 160, 180)) end end end
+	for _, s in { -1, 1 } do lantern(m, CFrame.new(mid - out * (long / 2 + 4) + side * s * (g.half + 3) + V(0, 13, 0)), true) end
+	for k, degrees in MapData.gates do gateway(m, degrees, k == 1) end
+	wreck(m, MapData.wreck)
+	task.wait(0.3)
+	for k, spot in MapData.chests do
+		treasure(m, spot, k)
+		if k ~= 2 and k ~= 5 then local p = spot.position + (spot.position - spot.look).Unit * 5 palm(m, V(p.X + 4, high(p.X + 4, p.Z) - 0.5, p.Z)) end
+	end
+end
 local order = {}
 for _, r in MapData.rocks do
+	if r.kind then continue end
 	local m = Instance.new("Model") m.Name = "Rock_" .. r.zone
 	if r.radius > 40 then -- velky ostrov
 		m.Parent = scenery
@@ -903,7 +1051,7 @@ do
 		m.Parent = scenery
 	end end
 end
-for zone = 1, LAST - 1 do
+for zone = 2, LAST - 1 do -- mezi prvnim a druhym morem je misto boji skalni hraz
 	local radius, n = Config.ZONES[zone].outer + 10, 20 + zone * 10
 	local group = Instance.new("Model") group.Name = "Buoys_" .. zone
 	for i = 1, n do

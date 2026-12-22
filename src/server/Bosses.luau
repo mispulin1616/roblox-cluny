@@ -6,7 +6,7 @@ local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapData = require(ReplicatedStorage.Shared.MapData)
 
-type Boss = { zone: number, root: Part, at: Vector3, yaw: number, mode: string, since: number, goal: Vector3, target: Player?, slow: number }
+type Boss = { zone: number, root: Part, at: Vector3, yaw: number, mode: string, since: number, goal: Vector3, target: Player?, slow: number, bored: number }
 local Bosses = {}
 Bosses.sailing = nil :: ((Player) -> boolean)?
 Bosses.caught = nil :: ((Player, number) -> ())?
@@ -79,7 +79,8 @@ local function think(boss: Boss, dt: number)
 	local now = os.clock()
 	local z = Config.ZONES[boss.zone]
 	if boss.mode == "swim" then
-		if (boss.goal - boss.at).Magnitude < 20 then boss.goal = MapData.randomPoint(boss.zone, random) end
+		-- skaly ho muzou zastavit, proto si po case vybere jiny cil
+		if (boss.goal - boss.at).Magnitude < 20 or now > boss.bored then boss.goal, boss.bored = MapData.randomPoint(boss.zone, random), now + 20 end
 		move(boss, boss.goal, B.swim, dt)
 		return
 	end
@@ -128,7 +129,7 @@ function Bosses.start()
 		root.Parent = model
 		model.PrimaryPart = root
 		local at = MapData.randomPoint(zone, random)
-		local boss: Boss = { zone = zone, root = root, at = at, yaw = 0, mode = "swim", since = 0, goal = MapData.randomPoint(zone, random), target = nil, slow = 0 }
+		local boss: Boss = { zone = zone, root = root, at = at, yaw = 0, mode = "swim", since = 0, goal = MapData.randomPoint(zone, random), target = nil, slow = 0, bored = 0 }
 		root.CFrame = CFrame.new(at.X, Config.WATER_Y, at.Z)
 		set(boss, "swim", nil)
 		model.Parent = folder

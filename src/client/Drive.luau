@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local MapData = require(ReplicatedStorage.Shared.MapData)
 local Waves = require(ReplicatedStorage.Shared.Waves)
 local Drive = {}
 local state: any = nil
@@ -71,6 +72,10 @@ function Drive.start(stick: InputAction)
 		if boosting then
 			top *= 1 + Config.FIT.turbo.power
 			throttle = math.max(throttle, 1)
+		end
+		local stream = if throttle > 0 then MapData.current(root.Position.X, root.Position.Z) else nil
+		if stream then -- po proudu rychleji, proti proudu to nebrzdi
+			top *= 1 + Config.CURRENT * math.clamp(stream:Dot(Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))), 0, 1)
 		end
 		local target = if throttle >= 0 then throttle * top else throttle * top * 0.45
 		speed += (target - speed) * (1 - math.exp(-dt * (if boosting then 5 else 2.2)))

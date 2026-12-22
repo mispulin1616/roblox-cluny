@@ -156,6 +156,12 @@ Config.BOSS = {
 	swim = 14,
 }
 
+-- Calm Lagoon jako cesta plna objevovani. Mista jsou v MapData.
+Config.CHEST = { pearls = 10, refill = 240, range = 46 } -- kazdy hrac ma kazdou truhlu pro sebe, po refill sekundach je zase plna
+Config.TIDE = { zone = 1, first = 240, wait = { 480, 780 }, time = 75 } -- zlaty priliv: v tomhle mori jsou chvili dvojnasobne perly
+Config.CURRENT = 0.6 -- o kolik rychleji jede clun po proudu
+Config.COVE_ROLLS = 3 -- v zatokach se losuje trikrat a plati nejvzacnejsi
+
 Config.CATCH_RANGE = 24
 Config.DEPOSIT_RANGE = 60
 Config.SHOP_RANGE = 215

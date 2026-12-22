@@ -24,7 +24,7 @@ end
 -- mekky pas peny podel okraje: ohnute pruhy (Beam), textura po nich sama pomalu putuje
 local function numbers(list) local keys = {} for i, v in list do keys[i] = NumberSequenceKeypoint.new((i - 1) / (#list - 1), v) end return NumberSequence.new(keys) end
 local made = 0
-local function lace(name, center, far, from, to, count, rng, closed)
+local function lace(name, center, far, from, to, count, rng, closed, hidden)
 	local p = Instance.new("Part")
 	p.Name, p.Size, p.CFrame, p.Transparency, p.Anchored = name, V(0.2, 0.2, 0.2), CF(center + V(0, 0.8, 0)), 1, true
 	p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = false, false, false, false
@@ -32,13 +32,17 @@ local function lace(name, center, far, from, to, count, rng, closed)
 	for i = 0, count do
 		local a = from + (to - from) * i / count
 		local r = edge(center, a, far)
+		if r and hidden then -- skaly v rade: kde se dotykaji, pena byt nema
+			local x, z = center.X + math.cos(a) * (r + 2), center.Z + math.sin(a) * (r + 2)
+			for _, other in hidden do if (V(x, 0, z) - other).Magnitude < 15 then r = nil break end end
+		end
 		if r then spots[#spots + 1] = { a = a, r = r } end
 	end
 	if closed and #spots > 2 then spots[#spots].r = spots[1].r end
 	for i = 1, #spots - 1 do
 		local s, e = spots[i], spots[i + 1]
 		if (e.a - s.a) > (to - from) / count * 1.5 then continue end
-		for layer = 0, 1 do -- uzky jasny okraj a siroka slaba pena za nim
+		for layer = 0, if hidden then 0 else 1 do -- uzky jasny okraj a siroka slaba pena za nim
 			local over = (e.a - s.a) * 0.18 -- pruhy se prekryvaji, aby nebyly videt spoje
 			local function spot(q, turn)
 				local at = Instance.new("Attachment")
@@ -70,7 +74,12 @@ for k = 0, 11 do
 	task.wait()
 end
 for i, rock in MapData.rocks do
-	lace("Rock", V(rock.position.X, 0, rock.position.Z), rock.radius * 2 + 12, 0, math.pi * 2, 14, rng, true)
+	local near = nil
+	if rock.kind then
+		near = {}
+		for _, other in MapData.rocks do if other ~= rock and (other.position - rock.position).Magnitude < 60 then near[#near + 1] = other.position end end
+	end
+	lace("Rock", V(rock.position.X, 0, rock.position.Z), rock.radius * 2 + 12, 0, math.pi * 2, if near then 11 else 14, rng, near == nil, near)
 	if i % 4 == 0 then task.wait() end
 end
 return `pena {#foam:GetChildren()} mist, pruhu {made}`
