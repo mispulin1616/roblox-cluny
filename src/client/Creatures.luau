@@ -7,6 +7,7 @@ local UserInputService = game:GetService("UserInputService")
 local Shared = ReplicatedStorage.Shared
 local Config = require(Shared.Config)
 local Economy = require(Shared.Economy)
+local Waves = require(Shared.Waves)
 
 type Item = { key: number, id: string, position: Vector3, zone: number, rarity: number, model: Model?, beam: Part?, base: CFrame }
 local Looks = require(script.Parent:WaitForChild("Looks"))
@@ -86,6 +87,11 @@ function Creatures.update(added: { any }, removed: { number }, reset: boolean)
 			items[c.key] = { key = c.key, id = c.id, position = c.position, zone = zone, rarity = rarity, base = CFrame.new(c.position) * CFrame.Angles(0, c.key * 2.4, 0) }
 		end
 	end
+end
+
+function Creatures.where(key: number): Vector3?
+	local item = items[key]
+	return if item then item.position else nil
 end
 
 function Creatures.setNet(level: number)
@@ -193,13 +199,16 @@ function Creatures.start()
 			end
 		end
 		pointArrow()
+		local time = Waves.now()
 		for key, item in items do
 			local model = item.model
 			local ring = model and model:FindFirstChild("Ring") :: BasePart?
 			if model and ring then
-				local ringFrame = ring.CFrame
-				model:PivotTo(item.base * CFrame.new(0, math.sin(now * 2 + key) * 0.45, 0) * CFrame.Angles(0, math.sin(now * 0.7 + key) * 0.6, 0))
-				ring.CFrame = ringFrame
+				local x, z = item.position.X, item.position.Z
+				local wave, pitch, roll = Waves.pose(x, z, 0, 7, 7, time)
+				local float = CFrame.new(x, Config.WATER_Y + wave, z) * CFrame.Angles(pitch, 0, roll)
+				model:PivotTo(float * CFrame.new(0, item.position.Y - Config.WATER_Y + math.sin(now * 2 + key) * 0.3, 0) * item.base.Rotation * CFrame.Angles(0, math.sin(now * 0.7 + key) * 0.6, 0))
+				ring.CFrame = float * CFrame.new(0, 0.45, 0)
 			end
 		end
 	end)

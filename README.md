@@ -15,4 +15,5 @@ Hra pro Roblox: pluj člunem, chytej zvířátka, odvez je k molu, kupuj lepší
 - Fotky všech částí mapy: `python tools/tests/photos.py`. Cena vykreslení: `tools/tests/cost.py`.
 
 - Plot kolem ohrad modeluje `tools/build_fence.luau` (spouští se samo po `world`, jde pustit i zvlášť). Obrázky: `python tools/tests/fence.py po`.
+- Voda: vlny počítá `src/shared/Waves.luau` (stejně pro čluny, zvířátka i pěnu, výška je `swell` v Configu), pohyb, brázdu a šplouchání dělá `src/client/Water.luau`, pěnu u břehů staví `tools/build_water.luau`. Testy: `tools/tests/sail_all.py`, `splash.py`, `shore.py`, video `film.py`.
 - Molo modeluje `tools/build_pier.luau`. Obrázky: `python tools/tests/pier.py po`, chůze a nástup do člunu: `python tools/tests/pier_walk.py` (ve hře).

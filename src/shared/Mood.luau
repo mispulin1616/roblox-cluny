@@ -19,7 +19,7 @@ function Mood.apply(zone: number, seconds: number)
 	end
 	to(Lighting, { ClockTime = z.hour, OutdoorAmbient = m.light, Ambient = m.light:Lerp(Color3.new(), 0.25) })
 	to(Lighting:FindFirstChildOfClass("Atmosphere"), { Color = m.air, Decay = m.glow, Haze = m.haze, Density = m.fog })
-	to(workspace.Terrain, { WaterColor = m.water })
+	to(workspace.Terrain, { WaterColor = m.water, WaterWaveSize = math.min(0.7 + z.swell * 0.5, 1), WaterWaveSpeed = 15, WaterReflectance = 1, WaterTransparency = 0.8 })
 	to(workspace.Terrain:FindFirstChildOfClass("Clouds"), { Color = m.clouds })
 end
 

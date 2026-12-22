@@ -61,7 +61,7 @@ if __name__ == "__main__":
         a = sys.argv[1:]
         if a[0] == "sync": sync(s)
         elif a[0] == "world":
-            for f in ("build_plants", "build_world", "build_stands", "build_fence", "build_pier"):
+            for f in ("build_plants", "build_world", "build_stands", "build_fence", "build_pier", "build_water"):
                 r = s.lua((ROOT / f"tools/{f}.luau").read_text(encoding="utf-8")); print(f, r[:300])
                 if "Failed to parse" in r: sys.exit("CHYBA v " + f)
         elif a[0] == "run": print(s.lua(pathlib.Path(a[1]).read_text(encoding="utf-8"), a[2] if len(a) > 2 else "Edit"))

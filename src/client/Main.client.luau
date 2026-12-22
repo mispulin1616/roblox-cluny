@@ -13,6 +13,7 @@ local Drive = require(script.Parent:WaitForChild("Drive"))
 local Pets = require(script.Parent:WaitForChild("Pets"))
 local Bosses = require(script.Parent:WaitForChild("Bosses"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
+local Water = require(script.Parent:WaitForChild("Water"))
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local StateEvent, SpawnEvent, NoticeEvent = remotes:WaitForChild("State"), remotes:WaitForChild("Spawns"), remotes:WaitForChild("Notice")
 local Action = remotes:WaitForChild("Action")
@@ -34,6 +35,8 @@ local function call(name: string, argument: any)
 	end
 	if name == "catch" then
 		if ok then
+			local at = Creatures.where(argument)
+			if at then Water.splash(at.X, at.Z, 1) end
 			Creatures.remove(argument)
 			local zone, rarity = Economy.parse(message)
 			if zone and rarity then
@@ -144,6 +147,7 @@ Sounds.start()
 Creatures.start()
 Pets.start()
 task.spawn(Bosses.start)
+task.spawn(Water.start)
 -- vajicka v automatu na ostrove se porad pomalu michaji
 RunService.Heartbeat:Connect(function(dt)
 	local island = workspace:FindFirstChild("Island")

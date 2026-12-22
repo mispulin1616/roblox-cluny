@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Config = require(ReplicatedStorage.Shared.Config)
 local MapData = require(ReplicatedStorage.Shared.MapData)
 local BoatModels = require(ReplicatedStorage.Shared.BoatModels)
+local Waves = require(ReplicatedStorage.Shared.Waves)
 local Boats = {}
 local active: { [Player]: Model } = {}
 local folder = Instance.new("Folder")
@@ -74,6 +75,8 @@ function Boats.summon(player: Player, tier: number, fit: { [string]: number }, s
 	model.Parent = folder
 	root.Anchored = false
 	;(root:FindFirstChild("Move") :: LinearVelocity).MaxForce = root.AssemblyMass * 1500
+	model:SetAttribute("Tier", tier)
+	model:SetAttribute("Yaw", math.atan2(-at.LookVector.X, -at.LookVector.Z))
 	active[player] = model
 
 	seat:GetPropertyChangedSignal("Occupant"):Connect(function()
@@ -88,7 +91,8 @@ function Boats.summon(player: Player, tier: number, fit: { [string]: number }, s
 			end
 			root:SetNetworkOwner(player)
 		else
-			(root:FindFirstChild("Turn") :: AlignOrientation).CFrame = root.CFrame.Rotation
+			local look = root.CFrame.LookVector
+			model:SetAttribute("Yaw", math.atan2(-look.X, -look.Z))
 			root:SetNetworkOwner(nil)
 		end
 	end)
@@ -102,5 +106,25 @@ function Boats.summon(player: Player, tier: number, fit: { [string]: number }, s
 	end
 	return true
 end
+
+-- Prazdne cluny houpe na vlnach server, obsazene ridi pocitac jejich kapitana.
+task.spawn(function()
+	while true do
+		task.wait(1 / 15)
+		local now = Waves.now()
+		for _, model in active do
+			local root = model:FindFirstChild("Root") :: BasePart?
+			local seat = model:FindFirstChild("Seat") :: VehicleSeat?
+			local move = root and root:FindFirstChild("Move") :: LinearVelocity?
+			local turn = root and root:FindFirstChild("Turn") :: AlignOrientation?
+			if not root or not seat or not move or not turn or seat.Occupant then continue end
+			local size = Config.BOATS[model:GetAttribute("Tier") :: number].size
+			local yaw = model:GetAttribute("Yaw") :: number
+			local wave, pitch, roll = Waves.pose(root.Position.X, root.Position.Z, yaw, size.X, size.Z, now)
+			move.VectorVelocity = Vector3.new(0, math.clamp((Config.WATER_Y + 1.2 + wave - root.Position.Y) * 5, -20, 20), 0)
+			turn.CFrame = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, roll)
+		end
+	end
+end)
 
 return Boats

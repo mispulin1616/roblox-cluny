@@ -5,6 +5,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
 local Economy = require(ReplicatedStorage.Shared.Economy)
+local Waves = require(ReplicatedStorage.Shared.Waves)
 local Drive = {}
 local state: any = nil
 local player = Players.LocalPlayer
@@ -39,10 +40,12 @@ end
 function Drive.start(stick: InputAction)
 	local current: VehicleSeat? = nil
 	local speed, yaw, lastBlocked = 0, 0, 0
+	local glide, lean, lift, before = Vector3.zero, 0, 0, 0 -- skluz po vode, naklon v zatacce, zvednuta prid
 	RunService.PreSimulation:Connect(function(dt)
 		local seat = Drive.seat()
 		if seat ~= current then
 			current, speed = seat, 0
+			glide, lean, lift = Vector3.zero, 0, 0
 			if seat then
 				local look = seat.CFrame.LookVector
 				yaw = math.atan2(-look.X, -look.Z)
@@ -77,7 +80,8 @@ function Drive.start(stick: InputAction)
 		if flame and flame:IsA("ParticleEmitter") then flame.Enabled = boosting end
 
 		local direction = Vector3.new(-math.sin(yaw), 0, -math.cos(yaw))
-		local velocity = direction * speed
+		glide = glide:Lerp(direction * speed, 1 - math.exp(-dt * 4)) -- v zatacce clun trochu klouze bokem
+		local velocity = glide
 		local flat = Vector3.new(root.Position.X, 0, root.Position.Z)
 		local limit = Economy.maxRadius(state.boat)
 		if flat.Magnitude > limit then
@@ -91,9 +95,17 @@ function Drive.start(stick: InputAction)
 			end
 			velocity -= flat.Unit * math.min((flat.Magnitude - limit) * 2, 30)
 		end
-		local height = Config.WATER_Y + 1.2 + math.sin(os.clock() * 1.8) * 0.2
-		move.VectorVelocity = Vector3.new(velocity.X, math.clamp((height - root.Position.Y) * 5, -25, 25), velocity.Z)
-		turn.CFrame = CFrame.Angles(0, yaw, 0) * CFrame.Angles(math.clamp(speed / top, 0, 1) * 0.06, 0, -steer * 0.09)
+		local size = Config.BOATS[state.boat].size
+		local now = Waves.now()
+		local wave, pitch, roll = Waves.pose(root.Position.X, root.Position.Z, yaw, size.X, size.Z, now)
+		local ahead = Waves.pose(root.Position.X + velocity.X * dt, root.Position.Z + velocity.Z * dt, yaw, size.X, size.Z, now + dt)
+		local fast = math.clamp(math.abs(speed) / top, 0, 1)
+		lean += (-steer * (0.05 + 0.13 * fast) - lean) * (1 - math.exp(-dt * 4))
+		lift += (math.clamp((speed - before) / math.max(dt, 1 / 240) / top, -0.8, 0.8) * 0.12 + fast * 0.05 - lift) * (1 - math.exp(-dt * 3))
+		before = speed
+		local height = Config.WATER_Y + 1.2 + wave + fast * 0.35 -- rozjety clun se z vody trochu vynori
+		move.VectorVelocity = Vector3.new(velocity.X, math.clamp((height - root.Position.Y) * 7 + (ahead - wave) / math.max(dt, 1 / 240), -25, 25), velocity.Z)
+		turn.CFrame = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch + lift, 0, roll + lean)
 	end)
 end
 

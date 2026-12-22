@@ -23,14 +23,14 @@ inputs.Parent = RS
 
 local T = workspace.Terrain
 T:Clear()
-T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize, T.WaterWaveSpeed = C(25, 145, 185), 0.35, 0.15, 0.12, 9
+T.WaterColor, T.WaterTransparency, T.WaterReflectance, T.WaterWaveSize, T.WaterWaveSpeed = C(25, 145, 185), 0.85, 0.75, 0.7, 14
 T:SetMaterialColor(M.Sand, C(240, 215, 155)) T:SetMaterialColor(M.Grass, C(134, 208, 92)) T:SetMaterialColor(M.Slate, C(142, 138, 168)) T:SetMaterialColor(M.Basalt, C(110, 100, 150)) T:SetMaterialColor(M.LeafyGrass, C(178, 226, 116))
 -- more je tak velke, jak daleko saha posledni oblast v Configu
 local LAST = #Config.ZONES
 local EDGE = math.ceil((Config.ZONES[LAST].outer + 150) / 200) * 200
 for x = -EDGE, EDGE - 400, 400 do
 	for z = -EDGE, EDGE - 400, 400 do
-		T:FillBlock(CFrame.new(x + 200, -18, z + 200), V(400, 4, 400), M.Sand)
+		T:FillBlock(CFrame.new(x + 200, -24, z + 200), V(400, 16, 400), M.Sand) -- tluste dno, tenke pri hrube kresbe terenu mizelo
 		T:FillBlock(CFrame.new(x + 200, -8, z + 200), V(400, 16, 400), M.Water)
 	end
 	task.wait()
@@ -555,21 +555,28 @@ do
 		else -- ledove kry a hvezdny prach
 			oval(m, V(7, 2, 5), cf * CFrame.new(0, 0.2, 0), C(214, 232, 255)) if i % 2 == 0 then crystal(m, cf * CFrame.new(0.6, 0.6, 0) * CFrame.Angles(0.15, 0, 0.1), 5, C(36, 100, 190)) end
 		end
+		m.WorldPivot = cf
+		if zone ~= 2 or i % 3 == 0 then m:AddTag("Float") m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic end -- koraly drzi na dne, ostatni se houpe na vlnach
 		m.Parent = scenery
 	end end
 end
 for zone = 1, LAST - 1 do
 	local radius, n = Config.ZONES[zone].outer + 10, 20 + zone * 10
-	local m = Instance.new("Model") m.Name = "Buoys_" .. zone
+	local group = Instance.new("Model") group.Name = "Buoys_" .. zone
 	for i = 1, n do
+		local m = Instance.new("Model") m.Name = "Buoy"
 		local a = i / n * 6.283
 		local at = V(math.cos(a) * radius, 0.6, math.sin(a) * radius)
 		part(m, V(4, 4, 4), CFrame.new(at), Config.ZONES[zone + 1].color, M.SmoothPlastic, BALL)
 		part(m, V(1.2, 4.2, 4.2), CFrame.new(at) * UP, CREAM, M.SmoothPlastic, CYL)
 		part(m, V(5, 1, 1), CFrame.new(at + V(0, 3.5, 0)) * UP, CREAM, M.SmoothPlastic, CYL)
 		if i % 3 == 0 then part(m, V(1.6, 1.6, 1.6), CFrame.new(at + V(0, 6.4, 0)), LAMP, M.Neon, BALL) end
+		m.WorldPivot = CFrame.new(at.X, 0, at.Z)
+		m:AddTag("Float")
+		m.ModelStreamingMode = Enum.ModelStreamingMode.Atomic
+		m.Parent = group
 	end
-	m.Parent = scenery
+	group.Parent = scenery
 	task.wait()
 end
 

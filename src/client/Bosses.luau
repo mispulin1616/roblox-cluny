@@ -4,6 +4,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Config = require(ReplicatedStorage.Shared.Config)
+local Waves = require(ReplicatedStorage.Shared.Waves)
 local Hud = require(script.Parent:WaitForChild("Hud"))
 local Looks = require(script.Parent:WaitForChild("Looks"))
 local Sounds = require(script.Parent:WaitForChild("Sounds"))
@@ -65,7 +66,8 @@ function Bosses.start()
 				view.cf = view.cf:Lerp(root.CFrame, 1 - math.exp(-dt * 7))
 				local angry = mode == "warn" or mode == "chase"
 				local bob = math.sin(now * (if angry then 7 else 2)) * (if angry then 0.9 else 0.6)
-				view.model:PivotTo(view.cf * CFrame.new(0, bob - view.sunk, 0) * CFrame.Angles(0, 0, math.sin(now * (if angry then 9 else 1.6)) * 0.06))
+				local wave = Waves.height(view.cf.X, view.cf.Z, Waves.now())
+				view.model:PivotTo(view.cf * CFrame.new(0, bob + wave - view.sunk, 0) * CFrame.Angles(0, 0, math.sin(now * (if angry then 9 else 1.6)) * 0.06))
 				view.name.TextColor3 = if angry then Color3.fromRGB(255, 104, 84) else Color3.fromRGB(255, 243, 214)
 			end
 		end
