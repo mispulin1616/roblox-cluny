@@ -199,101 +199,7 @@ board(dock, V(8, 2, 0.4), CFrame.new(Config.DOCK.X - 9.4, 9.4, Config.DOCK.Z) * 
 part(dock, V(0.6, 7, 0.6), CFrame.new(Config.DOCK.X - 10.6, 6, Config.DOCK.Z + 3.6), DARK, M.Wood)
 barrel(dock, 5.6, 226, 3.3) crate(dock, -5.4, 292, 2.6, 0.3, 3.3) crate(dock, -5.2, 295.4, 2, 0.8, 3.3)
 
-local stands = { { "boats", "BOAT YARD", C(62, 150, 190), "boat" }, { "upgrades", "WORKSHOP", C(98, 172, 110), "motor" }, { "eggs", "EGG MACHINE", C(240, 92, 74), "eggs" }, { "rebirth", "REBIRTH", C(255, 196, 70), "rebirth" }, { "book", "DISCOVERIES", C(70, 180, 170), "book" } }
-for i, s in stands do
-	local angle = math.rad(({ 218, 142, 180, 256, 104 })[i])
-	local x, z = math.sin(angle) * 42, math.cos(angle) * 42 + 12
-	local y = ground(x, z)
-	local cf = CFrame.lookAt(V(x, y, z), V(0, y, 20))
-	local m = Instance.new("Model") m.Name = "Stand_" .. s[1]
-	local counter
-	if s[1] == "eggs" then
-		-- automat: podstavec, sklenena koule plna vajicek, paka a tabulka sanci
-		counter = part(m, V(5, 10, 10), cf * CFrame.new(0, 2.5, 0) * UP, C(214, 82, 66), M.SmoothPlastic, CYL, true)
-		part(m, V(0.8, 11.4, 11.4), cf * CFrame.new(0, 0.4, 0) * UP, DARK, M.Wood, CYL, true)
-		part(m, V(0.9, 11, 11), cf * CFrame.new(0, 5.2, 0) * UP, C(214, 164, 72), M.Metal, CYL)
-		local drum = Instance.new("Model") drum.Name = "Drum"
-		for k = 1, 16 do
-			local a, h = k * 2.4, 6.9 + (k % 4) * 1.35
-			local r = 3 - math.abs(h - 9) * 0.35
-			oval(drum, V(1.9, 2.4, 1.9), cf * CFrame.new(math.cos(a) * r, h, math.sin(a) * r) * CFrame.Angles(k, k * 2, 0), Config.RARITIES[(k - 1) % 6 + 1].color)
-		end
-		drum.WorldPivot = cf * CFrame.new(0, 9, 0) drum.Parent = m
-		local glass = part(m, V(9.6, 9.6, 9.6), cf * CFrame.new(0, 9.4, 0), C(205, 240, 250), M.Glass, BALL) glass.Transparency = 0.72
-		part(m, V(1, 5.4, 5.4), cf * CFrame.new(0, 14, 0) * UP, C(214, 164, 72), M.Metal, CYL)
-		oval(m, V(4.4, 3, 4.4), cf * CFrame.new(0, 14.6, 0), C(214, 82, 66))
-		part(m, V(3, 2.6, 0.5), cf * CFrame.new(0, 2.6, -4.9), INK, M.SmoothPlastic) -- vydejni otvor
-		part(m, V(1.6, 0.8, 0.8), cf * CFrame.new(5.6, 4, 0), C(214, 164, 72), M.Metal, CYL)
-		part(m, V(4.4, 0.6, 0.6), cf * CFrame.new(6.4, 6, 0) * UP, C(214, 164, 72), M.Metal, CYL)
-		part(m, V(1.6, 1.6, 1.6), cf * CFrame.new(6.4, 8.4, 0), C(255, 201, 60), M.SmoothPlastic, BALL)
-		board(m, V(13, 2.8, 0.6), cf * CFrame.new(0, 17.8, -1.5), s[2], nil)
-		for _, k in { -5.6, 5.6 } do part(m, V(0.6, 18, 0.6), cf * CFrame.new(k * 1.06, 9, 2), DARK, M.Wood) end
-		local odds = part(m, V(7, 7.4, 0.5), cf * CFrame.new(-11, 4.6, -1) * CFrame.Angles(0, -0.35, 0), CREAM, M.SmoothPlastic, nil, true)
-		part(m, V(7.8, 8.2, 0.4), cf * CFrame.new(-11, 4.6, -0.8) * CFrame.Angles(0, -0.35, 0), WOOD, M.WoodPlanks)
-		local g = Instance.new("SurfaceGui") g.Face, g.CanvasSize, g.LightInfluence, g.MaxDistance = Enum.NormalId.Front, Vector2.new(420, 444), 0.2, 160
-		local function line(row, text, color, size)
-			local t = Instance.new("TextLabel") t.Position, t.Size, t.BackgroundTransparency, t.TextScaled, t.Font, t.Text, t.TextColor3, t.TextXAlignment = UDim2.new(0.06, 0, 0, row), UDim2.new(0.88, 0, 0, size), 1, true, if row < 20 then Enum.Font.LuckiestGuy else Enum.Font.FredokaOne, text, color, Enum.TextXAlignment.Left t.Parent = g
-			return t
-		end
-		line(12, "CHANCES", INK, 62).TextXAlignment = Enum.TextXAlignment.Center
-		for r, info in Config.RARITIES do
-			line(28 + r * 56, info.name, info.color:Lerp(INK, 0.35), 48).Size = UDim2.new(0.6, 0, 0, 48)
-			line(28 + r * 56, info.weight .. "%", INK, 48).TextXAlignment = Enum.TextXAlignment.Right
-		end
-		g.Parent = odds
-	else
-		counter = part(m, V(14, 4, 4), cf * CFrame.new(0, 2, -3), WOOD, M.WoodPlanks, nil, true)
-		part(m, V(15, 0.5, 5), cf * CFrame.new(0, 4.1, -3), DARK, M.Wood)
-		part(m, V(14, 8, 0.5), cf * CFrame.new(0, 4, 4), C(212, 160, 104), M.WoodPlanks, nil, true)
-		part(m, V(14, 0.4, 2), cf * CFrame.new(0, 6.4, 3), DARK, M.Wood)
-		for _, k in { -6.5, 6.5 } do for _, d in { -4, 4 } do part(m, V(0.8, 12, 0.8), cf * CFrame.new(k, 6, d), DARK, M.Wood, nil, true) end end
-		for k = 0, 6 do -- plachta s vlnitym okrajem
-			local color = if k % 2 == 0 then s[3] else CREAM
-			local at = cf * CFrame.new(-6.9 + k * 2.3, 12.3, -0.4) * CFrame.Angles(-0.2, 0, 0)
-			part(m, V(2.3, 0.4, 12.4), at, color, M.SmoothPlastic).CastShadow = true
-			part(m, V(0.4, 2.3, 2.3), at * CFrame.new(0, -0.2, -6.1) * CFrame.Angles(0, math.pi / 2, 0), color, M.SmoothPlastic, CYL)
-		end
-		board(m, V(12.6, 2.7, 0.6), cf * CFrame.new(0, 14.6, -4.2), s[2], nil)
-		emblem(m, s[4], cf * CFrame.new(0, 6.7, -3) * CFrame.Angles(0, math.pi, 0), 2.1)
-		lantern(m, cf * CFrame.new(-5.4, 9.4, -5.4), i % 2 == 0) lantern(m, cf * CFrame.new(5.4, 9.4, -5.4), false)
-		local RED, TEAL, GOLD, BRASS = C(240, 92, 74), C(70, 180, 170), C(255, 201, 60), C(214, 164, 72)
-		if s[1] == "boats" then -- kormidlo, vesla, kotva, zachranny kruh
-			local wheel = cf * CFrame.new(0, 9.4, 3.5)
-			for k = 0, 7 do local a = k * math.pi / 4 part(m, V(2, 0.5, 0.5), wheel * CFrame.new(math.cos(a) * 1.9, math.sin(a) * 1.9, 0) * CFrame.Angles(0, 0, a + math.pi / 2), WOOD, M.Wood) part(m, V(3.2, 0.35, 0.35), wheel * CFrame.Angles(0, 0, a) * CFrame.new(1.4, 0, 0), DARK, M.Wood) end
-			part(m, V(0.6, 1.2, 1.2), wheel * CFrame.Angles(0, math.pi / 2, 0), BRASS, M.Metal, CYL)
-			for _, k in { -5, -4 } do part(m, V(0.35, 7, 0.35), cf * CFrame.new(k, 4.6, 2.8) * CFrame.Angles(0.1, 0, 0.06), C(222, 170, 110), M.Wood) part(m, V(1.2, 2.2, 0.25), cf * CFrame.new(k - 0.2, 8.6, 3.1), RED, M.Wood) end
-			for k = 0, 7 do local a = k * math.pi / 4 part(m, V(1.2, 0.7, 0.7), cf * CFrame.new(4.6 + math.cos(a) * 1.2, 9 + math.sin(a) * 1.2, 3.4) * CFrame.Angles(0, 0, a + math.pi / 2), if k % 2 == 0 then RED else CREAM, M.SmoothPlastic) end
-			part(m, V(0.5, 4, 0.5), cf * CFrame.new(-9.5, 2.2, -4), INK, M.Metal) part(m, V(2.4, 0.4, 0.4), cf * CFrame.new(-9.5, 3.6, -4), INK, M.Metal)
-			for _, k in { -1, 1 } do part(m, V(2, 0.5, 0.5), cf * CFrame.new(-9.5 + k * 0.8, 0.7, -4) * CFrame.Angles(0, 0, k * 0.6), INK, M.Metal) end
-		elseif s[1] == "upgrades" then -- naradi na stene, bedna s naradim, plechovky barev
-			for k = -2, 2 do
-				local at = cf * CFrame.new(k * 1.9, 9, 3.5) * CFrame.Angles(0, 0, k * 0.1)
-				part(m, V(0.4, 2.6, 0.4), at, if k % 2 == 0 then DARK else RED, M.Wood) part(m, V(if k % 2 == 0 then 1.7 else 0.9, 0.8, 0.5), at * CFrame.new(0, 1.5, 0), C(150, 170, 184), M.Metal)
-			end
-			part(m, V(3, 1.3, 1.6), cf * CFrame.new(-4.6, 5, -3), RED, M.SmoothPlastic) part(m, V(1.6, 0.3, 0.3), cf * CFrame.new(-4.6, 6.1, -3), INK, M.Metal)
-			for k = 0, 2 do part(m, V(1.3, 1.2, 1.2), cf * CFrame.new(3.6 + k * 1.3, 5, -2.4 - (k % 2)) * UP, ({ TEAL, GOLD, CREAM })[k + 1], M.SmoothPlastic, CYL) end
-			emblem(m, "motor", cf * CFrame.new(-9.6, 3.2, -3) * CFrame.Angles(0, math.pi, 0.3), 2)
-		elseif s[1] == "rebirth" then -- musle, hvezdice a svitici krystaly
-			for k = 0, 4 do local h = 1.6 + (k % 3) * 0.8 part(m, V(0.8, h, 0.8), cf * CFrame.new(-5 + k * 0.8, 4.3 + h / 2, -3 + (k % 2)) * CFrame.Angles(0.1 * k, k, 0.15), if k % 2 == 0 then C(255, 214, 120) else C(255, 160, 190), M.Neon) end
-			for k = 0, 2 do oval(m, V(1.6, 1.2, 1.4), cf * CFrame.new(3.4 + k * 1.3, 4.8, -3.4 + (k % 2) * 1.2) * CFrame.Angles(0, k, 0.3), ({ C(255, 170, 180), CREAM, C(190, 150, 255) })[k + 1]) end
-			for k = 0, 11 do local a = k * math.pi / 6 part(m, V(if k % 2 == 0 then 2.4 else 1.4, 0.35, 0.3), cf * CFrame.new(math.cos(a) * 2.3, 9.4 + math.sin(a) * 2.3, 3.4) * CFrame.Angles(0, 0, a), GOLD, M.SmoothPlastic) end
-			part(m, V(0.4, 2.8, 2.8), cf * CFrame.new(0, 9.4, 3.4) * CFrame.Angles(0, math.pi / 2, 0), GOLD, M.SmoothPlastic, CYL)
-		else -- knihy, mapa a globus
-			for row = 0, 1 do for k = 0, 9 do local h = 1.3 + (k * 7 % 4) * 0.2 part(m, V(0.62, h, 1.2), cf * CFrame.new(-5 + k * 0.72 + row * 3, 6.7 + row * 2.4 + h / 2, 3.1), ({ RED, TEAL, GOLD, CREAM, C(112, 82, 178) })[(k + row) % 5 + 1], M.SmoothPlastic) end end
-			part(m, V(14, 0.35, 1.8), cf * CFrame.new(0, 8.9, 3.1), DARK, M.Wood)
-			part(m, V(2, 2, 2), cf * CFrame.new(-4.8, 5.9, -3), C(80, 170, 210), M.SmoothPlastic, BALL) oval(m, V(1.2, 0.9, 2.04), cf * CFrame.new(-4.8, 6.1, -3), C(128, 206, 104)) part(m, V(0.5, 1.4, 1.4), cf * CFrame.new(-4.8, 4.6, -3) * UP, BRASS, M.Metal, CYL)
-			part(m, V(3.2, 0.12, 2.2), cf * CFrame.new(4, 4.42, -3) * CFrame.Angles(0, 0.3, 0), CREAM, M.SmoothPlastic) part(m, V(0.9, 0.14, 0.25), cf * CFrame.new(4, 4.45, -3) * CFrame.Angles(0, 1, 0), RED, M.SmoothPlastic)
-		end
-		-- vlajecky pod plachtou
-		for k = 0, 6 do part(m, V(1.1, 1.1, 0.12), cf * CFrame.new(-6 + k * 2, 10.3 - math.sin(k / 6 * math.pi) * 0.7, 3.2) * CFrame.Angles(0, 0, math.pi / 4), if k % 2 == 0 then s[3] else CREAM, M.SmoothPlastic) end
-		if i < 3 then barrel(m, (cf * V(9.4, 0, -2)).X, (cf * V(9.4, 0, -2)).Z) else bush(m, (cf * V(9.6, 0, -2)).X, (cf * V(9.6, 0, -2)).Z, 3, C(255, 150, 170)) end
-	end
-	local p = Instance.new("ProximityPrompt") p.ActionText, p.ObjectText, p.HoldDuration, p.MaxActivationDistance, p.RequiresLineOfSight = if s[1] == "eggs" then "Play" else "Open", ({ boats = "Boat Yard", upgrades = "Workshop", eggs = "Egg Machine", rebirth = "Rebirth", book = "Discovery Book" })[s[1]], 0, 13, false
-	p.KeyboardKeyCode, p.GamepadKeyCode = Enum.KeyCode.E, Enum.KeyCode.ButtonX
-	p:SetAttribute("Panel", s[1]) p.Parent = counter
-	m.Parent = island
-end
-
+-- stanky stavi tools/build_stands.luau, plot tools/build_fence.luau
 -- utulne kouty mezi ohradami
 local cosy = Instance.new("Folder") cosy.Name = "Cosy"
 local function spot(degrees, r) local a = math.rad(degrees) return math.sin(a) * r, math.cos(a) * r end
@@ -372,10 +278,10 @@ for i, degrees in PENS do local x, z = spot(degrees - 7, 70) post(cosy, x, z, ma
 do
 	local poles = {}
 	for i = 0, 7 do
-		local a = math.rad(22.5 + i * 45)
+		local a = math.rad(({ 22.5, 67.5, 123, 157.5, 202.5, 237, 292.5, 337.5 })[i + 1]) -- sloupy mezi stanky, ne pred cedulemi
 		local x, z = math.sin(a) * 33, math.cos(a) * 33 + 12
-		if i ~= 3 and i ~= 4 then part(cosy, V(0.7, 17, 0.7), CFrame.new(x, ground(x, z) + 8.5, z), DARK, M.Wood, nil, true) end
-		poles[i] = V(x, TOP + (if i == 3 or i == 4 then 19 else 16.8), z)
+		if i ~= 3 and i ~= 4 then part(cosy, V(0.8, 21, 0.8), CFrame.new(x, ground(x, z) + 10.5, z), DARK, M.Wood, nil, true) end
+		poles[i] = V(x, TOP + 20.6, z)
 	end
 	for i = 0, 7 do
 		local from, to = poles[i], poles[(i + 1) % 8]
