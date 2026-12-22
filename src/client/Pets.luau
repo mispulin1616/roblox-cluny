@@ -17,7 +17,7 @@ local random = Random.new()
 local folder = Instance.new("Folder")
 folder.Name = "PenPets"
 folder.Parent = workspace
-local SCALE = 0.75
+local SCALE = 0.95
 
 local function spot(): Vector3
 	return Vector3.new(random:NextNumber(-18, 18), 0, random:NextNumber(-14, 15))
@@ -99,7 +99,7 @@ function Pets.start()
 					pet.yaw = math.atan2(-way.X, -way.Z)
 					hop = math.abs(math.sin(now * 6 + pet.seed)) * 0.9
 				end
-				pet.model:PivotTo(floor.CFrame * CFrame.new(pet.at + Vector3.new(0, 1.7 + hop, 0)) * CFrame.Angles(0, pet.yaw, 0))
+				pet.model:PivotTo(floor.CFrame * CFrame.new(pet.at + Vector3.new(0, floor.Size.Y / 2 + hop, 0)) * CFrame.Angles(0, pet.yaw, 0))
 			end
 		end
 	end)

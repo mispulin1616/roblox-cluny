@@ -22,7 +22,9 @@ folder.Parent = workspace
 
 local SCALE = 1.3 -- aby byla zviratka z clunu dobre videt
 task.spawn(function() -- barvy stahnout predem, jinak by zviratka byla chvili hneda
-	game:GetService("ContentProvider"):PreloadAsync(ReplicatedStorage:WaitForChild("CreatureModels"):GetChildren())
+	for _, name in { "CreatureModels", "PetModels", "BossModels" } do
+		game:GetService("ContentProvider"):PreloadAsync(ReplicatedStorage:WaitForChild(name):GetChildren())
+	end
 end)
 local function build(item: Item)
 	local r = Config.RARITIES[item.rarity]
